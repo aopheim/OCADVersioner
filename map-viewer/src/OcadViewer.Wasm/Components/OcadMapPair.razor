@@ -1,6 +1,6 @@
 @using OcadViewer.Versioning
 @using OcadViewer.Wasm.Services
-@implements IAsyncDisposable
+@inherits LocalisedComponent
 @inject IJSRuntime JS
 
 @*
@@ -22,12 +22,18 @@
 *@
 <div class="row g-1 mapPair @(Fill ? "fill" : "") @(OnlySide is null ? "" : "single")">
     <div class="@ColumnClass" hidden="@(OnlySide == MapSide.Right)">
+        @if (LeftTitle is not null) {
+            <div class="text-center fw-medium text-truncate mb-1">@LeftTitle</div>
+        }
         <div class="mapPane">
             <div @ref="leftEl" class="mapDiv"></div>
             @PaneContent?.Invoke(MapSide.Left)
         </div>
     </div>
     <div class="@ColumnClass" hidden="@(OnlySide == MapSide.Left)">
+        @if (RightTitle is not null) {
+            <div class="text-center fw-medium text-truncate mb-1">@RightTitle</div>
+        }
         <div class="mapPane">
             <div @ref="rightEl" class="mapDiv"></div>
             @PaneContent?.Invoke(MapSide.Right)
@@ -61,6 +67,17 @@
     /// </summary>
     [Parameter] public RenderFragment<MapSide> PaneContent { get; set; }
 
+    /// <summary>
+    /// What is shown centred above each map - a name, or a way to choose the
+    /// version - or nothing when null. Above rather than in the pane, so it never
+    /// covers the map, and per pane, so it stays over its own map when the panes
+    /// stack on a narrow screen.
+    /// </summary>
+    [Parameter] public RenderFragment LeftTitle { get; set; }
+
+    /// <inheritdoc cref="LeftTitle"/>
+    [Parameter] public RenderFragment RightTitle { get; set; }
+
     private string ColumnClass => OnlySide is null ? "col-sm-6" : "col-12";
 
     /// <summary>
@@ -72,9 +89,6 @@
     public sealed record ChangeSummary(
         bool Shown, int Width, int Height, double ComputedMs,
         int ShownPixels, int TotalPixels);
-
-    /// <summary>A rectangle of the map, in paper millimetres.</summary>
-    public sealed record PaperArea(double MinX, double MinY, double MaxX, double MaxY);
 
     /// <summary>
     /// Importing the module and building the workspace. Held as a task rather than
@@ -88,10 +102,43 @@
             ready ??= InitialiseAsync();
     }
 
+    /// <summary>
+    /// A change of language repaints this component (<see cref="LocalisedComponent"/>),
+    /// and that is when the background menus are told their new words.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender && workspace is not null && labelsLanguage != L.Language)
+            await SendBackgroundLabelsAsync();
+    }
+
     private async Task InitialiseAsync()
     {
         module = await JS.ImportAsync("./js/mapWorkspace.js");
         workspace = await module.InvokeAsync<IJSObjectReference>("createWorkspace", leftEl, rightEl);
+
+        await SendBackgroundLabelsAsync();
+    }
+
+    /// <summary>The language the background menus were last given their words in.</summary>
+    private string labelsLanguage;
+
+    /// <summary>
+    /// The background menus are drawn by Leaflet, outside Blazor, so their words
+    /// are handed over - again whenever the language changes.
+    /// </summary>
+    private async Task SendBackgroundLabelsAsync()
+    {
+        // Noted before the call, so a second repaint while it is in flight does not send them twice.
+        labelsLanguage = L.Language;
+
+        await workspace.InvokeVoidAsync("setBackgroundLabels", new {
+            background = L["#_backgroundMap"],
+            none = L["#_noBackgroundMap"],
+            opacity = L["#_mapOpacity"],
+            noGeoreference = L["#_noGeoreferenceForBackground"],
+            offline = L["#_noInternetConnection"]
+        });
     }
 
     /// <summary>
@@ -163,15 +210,14 @@
     }
 
     /// <summary>
-    /// Moves both panes to frame everything the overlay is currently showing.
+    /// Shows or hides the newer map, so the change overlay painted on it can be
+    /// seen on its own. The other pane's map is always shown.
     /// </summary>
-    /// <returns>The framed rectangle, or null if nothing is shown.</returns>
-    public async Task<PaperArea> ZoomToChangesAsync()
+    /// <param name="newer">The name the newer map is held under; its pane is found by name.</param>
+    public async Task SetMapVisibleAsync(string newer, bool visible)
     {
-        if (workspace is null)
-            return null;
-
-        return await workspace.InvokeAsync<PaperArea>("zoomToChanges");
+        await (ready ??= InitialiseAsync());
+        await workspace.InvokeVoidAsync("setMapVisible", newer, visible);
     }
 
     /// <summary>
@@ -187,7 +233,7 @@
         await workspace.InvokeVoidAsync("reset");
     }
 
-    public async ValueTask DisposeAsync()
+    protected override async ValueTask DisposeAsyncCore()
     {
         await workspace.ReleaseAsync("dispose");
         await module.ReleaseAsync();
