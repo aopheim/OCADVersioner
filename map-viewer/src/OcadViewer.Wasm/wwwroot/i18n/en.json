@@ -17,6 +17,7 @@
     "#_aboutCreditsTitle": "Credits and licences",
     "#_aboutCreditsText": "Maps are parsed and rendered by Purple Pen's map engine, compiled to WebAssembly and running entirely in your browser. The OCAD parser and renderer come from <a href='https://github.com/petergolde/PurplePen' target='_blank' rel='noopener'>Purple Pen</a> by Peter Golde, used under the BSD 3-Clause licence. The map viewport is Leaflet. Full notices for every third-party component are in <a href='third-party-notices.txt' target='_blank'>third-party notices</a>. This project is not affiliated with or endorsed by Purple Pen or Peter Golde.",
     "#_aboutTelemetryText": "When this app is deployed with monitoring configured, anonymous usage and error reports are sent to the maintainers so faults can be found and fixed. That covers which pages were opened and what went wrong &mdash; never the contents of your maps. Running it locally sends nothing at all.",
+    "#_aboutGitHubLink": "Source code on GitHub",
     "#_aboutImgProjectFolder": "Windows Explorer showing the folder \"My map project\" with the file Map.ocd",
     "#_aboutImgUserConfirmation": "The browser asking whether the site may edit files in \"My map project\"",
     "#_aboutImgReleases": "The project folder with Map.ocd and the new Releases folder",
