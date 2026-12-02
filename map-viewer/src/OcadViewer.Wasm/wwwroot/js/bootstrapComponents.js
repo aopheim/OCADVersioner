@@ -23,6 +23,33 @@ export function showModal(id) {
     return true;
 }
 
+/**
+ * Holds on to a modal's element so the modal can be torn down with its component.
+ *
+ * Blazor's router follows an in-app link such as href="about" without a reload,
+ * and removes the modal's markup with the page. Bootstrap's backdrop, though, is
+ * appended to <body>, as are the modal-open class and the overflow it sets to
+ * stop scrolling; left alone they stay behind and cover the next page.
+ *
+ * By the time the component's DisposeAsync runs the element is out of the
+ * document and getElementById finds nothing, so the handle keeps it from while
+ * it was still there. Hiding then removes the backdrop and resets <body>, and
+ * works on a detached element because these modals have no fade, so Bootstrap
+ * tidies up synchronously.
+ */
+export function trackModal(id) {
+    const element = document.getElementById(id);
+    if (!element) return null;
+
+    return {
+        dispose() {
+            const modal = globalThis.bootstrap?.Modal.getInstance(element);
+            modal?.hide();
+            modal?.dispose();
+        }
+    };
+}
+
 export function hideModal(id) {
     const element = document.getElementById(id);
     if (!element || !globalThis.bootstrap?.Modal) return false;
