@@ -81,6 +81,8 @@
     [Parameter] public EventCallback OnProjectLoaded { get; set; }
 
     private IJSObjectReference ui;
+    /// <summary>The start modal's handle in bootstrapComponents.js, disposed with this component.</summary>
+    private IJSObjectReference modal;
     private bool supported = true;
     private bool busy;
 
@@ -131,6 +133,7 @@
             return;
 
         ui = await JS.ImportAsync("./js/bootstrapComponents.js");
+        modal = await ui.InvokeAsync<IJSObjectReference>("trackModal", "staticBackdrop");
 
         // Opens itself, as in the Angular app: there is nothing else to do on this
         // page, so making the user click something first would be ceremony.
@@ -208,9 +211,12 @@
     private static bool IsCancellation(Exception ex)
         => ex.Message.Contains("abort", StringComparison.OrdinalIgnoreCase);
 
-    // disposeModal, not just a release: leaving the page through the About link
-    // removes this markup but not the backdrop Bootstrap put on <body>, which would
-    // otherwise darken and block the next page.
+    // The modal is disposed, not just released: leaving the page through the About
+    // link removes this markup but not the backdrop Bootstrap put on <body>, which
+    // would otherwise darken and block the next page.
     protected override async ValueTask DisposeAsyncCore()
-        => await ui.ReleaseAsync("disposeModal", "staticBackdrop");
+    {
+        await modal.ReleaseAsync("dispose");
+        await ui.ReleaseAsync();
+    }
 }
