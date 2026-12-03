@@ -12,6 +12,7 @@ public sealed class PublicSurfaceTests
 {
     private static readonly string[] PublicTypes = [
         nameof(Bounds),
+        nameof(ContentComparer),
         nameof(ObjectFields),
         nameof(ObjectStatus),
         nameof(ObjectType),
