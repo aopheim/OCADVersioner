@@ -1,3 +1,4 @@
+@using OcadViewer.Core
 @inherits LocalisedComponent
 
 @*
@@ -26,6 +27,14 @@
    from one map to the other and back, and reaching for this button each time
    takes the eye off the place being looked at. *@
 <KeyboardShortcut Key="@OverlayKey" OnPressed="ToggleAsync" />
+
+@* Which symbols the overlay shows the changes of. Here, beside the switch,
+   because the choice is part of what the overlay is: the same rules rebuild it
+   for a new choice as for a new pair, and the choice outlives the pair - step
+   through the versions asking "did the contours change?". *@
+<SymbolFilterDropdown Symbols="symbols" Loading="loadingSymbols" Selected="choice.Selected"
+                      SelectedChanged="OnSymbolsChosenAsync" OnOpening="LoadSymbolsAsync"
+                      Disabled="@(!Available)" Large="Large" />
 
 @* The newer map under the overlay, off to see the changes alone. Here rather
    than on each page for the same reason as the overlay: the rules tie the two
@@ -83,6 +92,20 @@
     /// </summary>
     [Parameter, EditorRequired] public Func<Func<string>, Func<Task>, Task> Run { get; set; }
 
+    /// <summary>
+    /// Like <see cref="Run"/>, but waits for the page to be free instead of
+    /// being ignored while it is busy. For a choice of symbols: a button can be
+    /// pressed again, a choice is not made again, and ignored it would leave the
+    /// menu counting symbols the overlay does not show.
+    /// </summary>
+    [Parameter, EditorRequired] public Func<Func<string>, Func<Task>, Task> RunWhenIdle { get; set; }
+
+    /// <summary>
+    /// Changes what the page's progress line says, part way through work it is
+    /// running - building the overlay goes on to counting changes per symbol.
+    /// </summary>
+    [Parameter] public Action<Func<string>> ReportStep { get; set; }
+
     /// <summary>A full-size button with a label, for touch screens.</summary>
     [Parameter] public bool Large { get; set; }
 
@@ -93,6 +116,18 @@
     public bool IsOn => showChanges;
 
     private OcadMapPair.ChangeSummary summary;
+
+    /// <summary>
+    /// The symbols the overlay is narrowed to, and what it was built for. When a
+    /// choice rebuilds it is SymbolChoice's, in Core, where it is tested; this
+    /// only waits and builds when told to.
+    /// </summary>
+    private readonly SymbolChoice choice = new();
+
+    /// <summary>What changed per symbol for the pair last counted; null if unreadable.</summary>
+    private IReadOnlyList<SymbolChange> symbols;
+
+    private bool loadingSymbols;
 
     /// <summary>
     /// Switches the overlay off and forgets what it showed, for a page that is
@@ -107,6 +142,8 @@
         showChanges = false;
         showMap = true;
         summary = null;
+        symbols = null;
+        choice.Reset();
         StateHasChanged();
     }
 
@@ -147,7 +184,9 @@
             return;
 
         try {
-            summary = await MapPair.ShowChangesAsync(older, newer, showChanges);
+            IReadOnlySet<int> building = choice.Building();
+            summary = await MapPair.ShowChangesAsync(older, newer, showChanges, building);
+            choice.Built(building, showChanges);
 
             // The overlay is gone, so a hidden map would leave an empty pane.
             if (!showChanges)
@@ -160,6 +199,7 @@
         catch {
             showChanges = false;
             summary = null;
+            choice.Failed();
 
             if (!showMap) {
                 showMap = true;
@@ -172,6 +212,30 @@
         finally {
             StateHasChanged();
         }
+
+        if (showChanges)
+            await CountSymbolChangesAsync(older, newer);
+    }
+
+    /// <summary>
+    /// Works out what changed per symbol while the page is busy anyway, once the
+    /// overlay is on screen, so the symbol menu opens at once. Free after the
+    /// first time for a pair: the store keeps the list.
+    /// </summary>
+    /// <remarks>
+    /// The overlay is up, so a failure here is not the overlay's: the menu says
+    /// the symbols cannot be read, and the overlay stays on.
+    /// </remarks>
+    private async Task CountSymbolChangesAsync(string older, string newer)
+    {
+        ReportStep?.Invoke(() => L["#_countingSymbolChanges"]);
+        try {
+            symbols = await MapPair.SymbolChangesAsync(older, newer);
+        }
+        catch {
+            symbols = null;
+        }
+        StateHasChanged();
     }
 
     /// <summary>Turns the overlay on or off, from the button or from the keyboard.</summary>
@@ -184,6 +248,53 @@
         await Run(() => L["#_findingChanges"], async () => {
             showChanges = !showChanges;
             // A click or key press comes after a render, so these are current.
+            await ApplyAsync(Older, Newer);
+        });
+    }
+
+    /// <summary>
+    /// Works out what changed per symbol, each time the menu opens: the pair, or
+    /// a working file read again under the same name, may have changed since.
+    /// </summary>
+    private async Task LoadSymbolsAsync()
+    {
+        if (MapPair is null || !Available)
+            return;
+
+        loadingSymbols = true;
+        StateHasChanged();
+        try {
+            symbols = await MapPair.SymbolChangesAsync(Older, Newer);
+        }
+        catch {
+            symbols = null;
+        }
+        finally {
+            loadingSymbols = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Takes a new choice of symbols, and rebuilds the overlay for it once the
+    /// clicking has paused - if SymbolChoice says it needs building, then and
+    /// again once the page is free to.
+    /// </summary>
+    private async Task OnSymbolsChosenAsync(IReadOnlySet<int> chosen)
+    {
+        int ticket = choice.Choose(chosen);
+        await Task.Delay(SymbolChoice.Pause);
+
+        if (!choice.ShouldShow(ticket, Available, showChanges))
+            return;
+
+        await RunWhenIdle(() => L["#_findingChanges"], async () => {
+            // The page may have been busy for a while: a newer choice, or the
+            // same one already built, makes this one's work moot.
+            if (!choice.ShouldShow(ticket, Available, showChanges))
+                return;
+
+            showChanges = true;
             await ApplyAsync(Older, Newer);
         });
     }

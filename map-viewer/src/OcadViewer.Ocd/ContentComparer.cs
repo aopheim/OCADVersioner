@@ -1,6 +1,4 @@
-using OcadViewer.Ocd;
-
-namespace OcadViewer.Merge.Matching;
+namespace OcadViewer.Ocd;
 
 /// <summary>
 /// Decides whether two versions of the same thing are the same: the definition
@@ -31,7 +29,22 @@ public sealed class ContentComparer(int toleranceUnits)
     public int ToleranceUnits { get; } = toleranceUnits;
 
     public bool Same(OcadObject a, OcadObject b)
-        => a.SameContent(b, a.Symbol > 0 ? Dates | ObjectFields.Color : Dates, ToleranceUnits);
+        => a.SameContent(b, Ignored(a), ToleranceUnits);
+
+    /// <summary>
+    /// A hash that agrees with <see cref="Same(OcadObject, OcadObject)"/>: objects
+    /// it calls the same hash alike, so they can be bucketed rather than compared
+    /// pair by pair.
+    /// </summary>
+    /// <remarks>
+    /// With no tolerance the position counts, and objects that differ only in where
+    /// they are almost always hash apart. With a tolerance it cannot count - a unit
+    /// either way is still the same object - so only the shape of the record does.
+    /// </remarks>
+    public int HashOf(OcadObject obj) => obj.ContentHash(Ignored(obj), withPositions: ToleranceUnits == 0);
+
+    /// <summary>What OCAD rewrites on an object without the user changing it.</summary>
+    private static ObjectFields Ignored(OcadObject obj) => obj.Symbol > 0 ? Dates | ObjectFields.Color : Dates;
 
     public bool Same(OcadSymbol a, OcadSymbol b) => a.SameContent(b, VolatileSymbolFields);
 

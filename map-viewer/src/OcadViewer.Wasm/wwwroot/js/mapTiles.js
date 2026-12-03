@@ -73,11 +73,26 @@ export async function createTileSource() {
          * This is the expensive one - it renders both versions of the whole map -
          * so call it once per comparison and keep the result.
          * @param plan what planChangeMask answered
+         * @param symbols symbol numbers times 1000 to compare alone; empty for the whole map
          * @returns Uint8Array, or null if either version has gone from the store
          */
-        renderChangeMask(olderKey, newerKey, plan) {
+        renderChangeMask(olderKey, newerKey, plan, symbols = []) {
             return interop.RenderChangeMask(store, olderKey, newerKey,
-                plan.minX, plan.minY, plan.maxX, plan.maxY, plan.width, plan.height);
+                plan.minX, plan.minY, plan.maxX, plan.maxY, plan.width, plan.height, symbols);
+        },
+
+        /**
+         * Per symbol, what changed between two versions, in number order.
+         * @returns {{number, name, added, removed, definitionChanged, inOlder, inNewer, hasChanges}[] | null}
+         *          null when either version is not held or cannot be read object by object
+         */
+        symbolChanges(olderKey, newerKey) {
+            return JSON.parse(interop.SymbolChanges(store, olderKey, newerKey));
+        },
+
+        /** Whether symbolChanges would answer at once, rather than after a second's work. */
+        hasSymbolChanges(olderKey, newerKey) {
+            return interop.HasSymbolChanges(store, olderKey, newerKey);
         },
 
         /**

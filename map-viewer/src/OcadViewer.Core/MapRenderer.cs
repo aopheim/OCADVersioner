@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Linq;
 
 using PurplePen.Graphics2D;
 using PurplePen.MapModel;
@@ -74,13 +76,18 @@ namespace OcadViewer.Core
         /// Invoked after each colour layer. Throw from it to abort a render that is
         /// no longer wanted - for instance because the user panned again.
         /// </param>
+        /// <param name="only">
+        /// Draw only the symbols of the definitions this picks, and no templates;
+        /// <c>null</c> draws everything. Either way the map is only read.
+        /// </param>
         public static MapRenderResult Render(
             Map map,
             RectangleF mapArea,
             int pixelWidth,
             int pixelHeight,
             MapRenderSettings settings = null,
-            Action throwOnCancel = null)
+            Action throwOnCancel = null,
+            Func<SymDef, bool> only = null)
         {
             ArgumentNullException.ThrowIfNull(map);
             ArgumentOutOfRangeException.ThrowIfLessThan(pixelWidth, 1);
@@ -110,14 +117,76 @@ namespace OcadViewer.Core
             using (target) {
                 target.PushAntiAliasing(settings.AntiAlias);
 
-                using (map.Read())
-                    map.Draw(target, mapArea, renderOptions, throwOnCancel);
+                using (map.Read()) {
+                    if (only is null)
+                        map.Draw(target, mapArea, renderOptions, throwOnCancel);
+                    else
+                        DrawOnly(map, only, target, mapArea, renderOptions, throwOnCancel);
+                }
 
                 bitmap = ((Skia_Bitmap)target.FinishBitmap()).Bitmap;
             }
 
             stopwatch.Stop();
             return new MapRenderResult(bitmap, stopwatch.Elapsed);
+        }
+
+        /// <summary>
+        /// Draws the symbols of the symbol definitions <paramref name="only"/> picks,
+        /// as <c>Map.Draw</c> would draw them with every other definition hidden.
+        /// </summary>
+        /// <remarks>
+        /// Hiding the rest on the map would do it in one line, but it changes the
+        /// map - the very one the tiles are drawn from - and needs its write lock.
+        /// The renderer is vendored unmodified, so it cannot be given a filter; this
+        /// walks the map instead, under a read lock, in <c>Map.Draw</c>'s order:
+        /// the image layer, each colour from the bottom, then the layout layer, and
+        /// within a colour each definition in turn, its symbols sorted where the
+        /// definition asks for it, with the same culling and overprint blending.
+        /// ChosenSymbolsRenderTests hold the two to the same pixels. Templates are
+        /// left out: they are not symbols, so nobody chose them.
+        /// </remarks>
+        private static void DrawOnly(Map map, Func<SymDef, bool> only, IGraphicsTarget target,
+                                     RectangleF area, RenderOptions options, Action throwOnCancel)
+        {
+            List<SymDef> chosen = [.. map.AllSymdefs.Where(s => map.IsSymdefVisible(s) && only(s))];
+
+            DrawLayer(map.ImageColor);
+            foreach (SymColor color in map.AllColors)
+                DrawLayer(color);
+            if (!map.HideLayout)
+                DrawLayer(map.LayoutColor);
+
+            void DrawLayer(SymColor color)
+            {
+                bool blending = false;
+
+                foreach (SymDef symdef in chosen) {
+                    if (!symdef.HasColor(color))
+                        continue;
+
+                    List<Symbol> symbols = [.. symdef.Symbols];
+                    if (symdef.SortSymbolsForDrawing)
+                        symbols.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+
+                    foreach (Symbol symbol in symbols) {
+                        if (!symbol.IsVisible || !symbol.BoundingBox.IntersectsWith(area) || !symbol.MayIntersectRect(area))
+                            continue;
+
+                        if (options.blendOverprintedColors && color.OverPrint && !blending) {
+                            target.PushBlending(BlendMode.Darken);
+                            blending = true;
+                        }
+
+                        symbol.Draw(target, color, options);
+                    }
+                }
+
+                if (blending)
+                    target.PopBlending();
+
+                throwOnCancel?.Invoke();
+            }
         }
 
         /// <summary>

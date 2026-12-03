@@ -149,14 +149,36 @@ public static partial class TileInterop
     /// the top bit set inside the drawn map (<see cref="ChangeMask"/>). <c>null</c>
     /// if either version has gone from the store.
     /// </returns>
+    /// <param name="symbols">
+    /// Symbol numbers times 1000 to compare alone, or empty for the whole map
+    /// (<see cref="MapStore.RenderChangeMask"/>).
+    /// </param>
     [JSExport]
     internal static byte[] RenderChangeMask(int store, string olderKey, string newerKey,
                                             double minX, double minY, double maxX, double maxY,
-                                            int width, int height)
+                                            int width, int height, int[] symbols)
         => StoreFor(store).RenderChangeMask(
             olderKey, newerKey,
             new ChangeMaskPlan(width, height,
-                               RectangleF.FromLTRB((float)minX, (float)minY, (float)maxX, (float)maxY)));
+                               RectangleF.FromLTRB((float)minX, (float)minY, (float)maxX, (float)maxY)),
+            symbols);
+
+    /// <summary>
+    /// Per symbol, what changed between two versions, as JSON
+    /// <c>[{number, name, added, removed, definitionChanged, inOlder, inNewer, hasChanges}]</c>
+    /// in number order; <c>null</c> when either is not held or cannot be read
+    /// object by object (<see cref="MapStore.SymbolChanges"/>).
+    /// </summary>
+    [JSExport]
+    internal static string SymbolChanges(int store, string olderKey, string newerKey)
+        => JsonSerializer.Serialize(
+            StoreFor(store).SymbolChanges(olderKey, newerKey)?.ToArray(),
+            TileInteropJson.Default.SymbolChangeArray);
+
+    /// <summary>Whether <see cref="SymbolChanges"/> would answer at once (<see cref="MapStore.HasSymbolChanges"/>).</summary>
+    [JSExport]
+    internal static bool HasSymbolChanges(int store, string olderKey, string newerKey)
+        => StoreFor(store).HasSymbolChanges(olderKey, newerKey);
 
     /// <summary>The background maps on offer, in menu order, as JSON <c>[{id, name, attribution}]</c>.</summary>
     [JSExport]
@@ -238,6 +260,7 @@ internal sealed record BackgroundSourceInfo(string Id, string Name, string Attri
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(MapSummary))]
+[JsonSerializable(typeof(SymbolChange[]))]
 [JsonSerializable(typeof(ChangeMaskInfo))]
 [JsonSerializable(typeof(BackgroundSourceInfo[]))]
 [JsonSerializable(typeof(BackgroundTile[]))]

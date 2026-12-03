@@ -1,5 +1,4 @@
 using OcadViewer.Ocd;
-using OcadViewer.Merge.Matching;
 
 namespace OcadViewer.Merge.Tests;
 
@@ -96,6 +95,57 @@ public sealed class ContentComparerTests
     public void ColoursAreComparedWhole()
         => Assert.That(Comparer.Same(Setting(SettingType.Color, "Brown\tn5\ts1"),
                                      Setting(SettingType.Color, "Brown\tn5\ts0")), Is.False);
+
+    // HashOf lets a caller bucket objects instead of comparing every pair: the
+    // per-symbol change summary in OcadViewer.Core counts thousands of contours.
+    // The one rule is that objects Same calls equal must hash alike.
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void ObjectsThatAreTheSameHashAlike(int tolerance)
+    {
+        // Ola's footpath differs from base only in fields OCAD rewrites by itself.
+        ContentComparer comparer = new(tolerance);
+        OcadObject inBase = Find(Fixtures.Base, Fixtures.Created.Footpath);
+        OcadObject inOla = Find(Fixtures.Ola, Fixtures.Created.Footpath);
+
+        Assert.That(comparer.Same(inBase, inOla), Is.True);
+        Assert.That(comparer.HashOf(inBase), Is.EqualTo(comparer.HashOf(inOla)));
+    }
+
+    [Test]
+    public void ObjectsWithinTheToleranceHashAlike()
+    {
+        OcadObject knoll = Find(Fixtures.Base, Fixtures.Created.Knoll);
+        OcadObject nudged = Fixtures.WithCoords(knoll, c => c with { X = c.X + 1, Y = c.Y - 1 });
+
+        Assert.That(Comparer.Same(knoll, nudged), Is.True);
+        Assert.That(Comparer.HashOf(knoll), Is.EqualTo(Comparer.HashOf(nudged)));
+    }
+
+    [Test]
+    public void WithoutToleranceTheHashTellsObjectsApartByWhereTheyAre()
+    {
+        // The two boulders share symbol, type and coordinate count; only position differs.
+        ContentComparer exact = new(0);
+        OcadObject middle = Find(Fixtures.Base, Fixtures.Created.MiddleBoulder);
+        OcadObject east = Find(Fixtures.Base, Fixtures.Created.EastBoulder);
+
+        Assert.That(exact.HashOf(middle), Is.Not.EqualTo(exact.HashOf(east)));
+    }
+
+    [Test]
+    public void EveryObjectInTheFixturesHashesLikeItsSameCounterparts()
+    {
+        // Every pair Same calls equal, across base, Kari and Ola, at both tolerances.
+        OcadObject[] all = [.. Fixtures.Base.Objects, .. Fixtures.Kari.Objects, .. Fixtures.Ola.Objects];
+
+        foreach (ContentComparer comparer in new[] { new ContentComparer(0), new ContentComparer(1) }) {
+            foreach (OcadObject a in all)
+                foreach (OcadObject b in all.Where(b => comparer.Same(a, b)))
+                    Assert.That(comparer.HashOf(a), Is.EqualTo(comparer.HashOf(b)), $"{a} and {b}");
+        }
+    }
 
     private static OcadSetting Setting(int type, string text)
         => new(null, 0, type, 0, System.Text.Encoding.Latin1.GetBytes(text));
