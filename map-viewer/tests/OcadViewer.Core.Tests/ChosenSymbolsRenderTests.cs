@@ -56,8 +56,8 @@ public sealed class ChosenSymbolsRenderTests
         return bitmap.Bytes;
     }
 
-    private static byte[] Draw(Map map, MapRenderSettings settings, Func<SymDef, bool> only = null)
-        => Pixels(MapRenderer.Render(map, plan.Area, plan.Width, plan.Height, settings, only: only));
+    private static byte[] Draw(Map map, MapRenderSettings settings, Func<SymDef, bool> symbolsOnly = null)
+        => Pixels(MapRenderer.Render(map, plan.Area, plan.Width, plan.Height, settings, symbolsOnly: symbolsOnly));
 
     /// <summary>PurplePen drawing the map with every other symbol hidden: the old way, kept as the yardstick.</summary>
     private static byte[] DrawWithOthersHidden(Map map, MapRenderSettings settings, int[] numbers)

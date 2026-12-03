@@ -76,7 +76,7 @@ namespace OcadViewer.Core
         /// Invoked after each colour layer. Throw from it to abort a render that is
         /// no longer wanted - for instance because the user panned again.
         /// </param>
-        /// <param name="only">
+        /// <param name="symbolsOnly">
         /// Draw only the symbols of the definitions this picks, and no templates;
         /// <c>null</c> draws everything. Either way the map is only read.
         /// </param>
@@ -87,7 +87,7 @@ namespace OcadViewer.Core
             int pixelHeight,
             MapRenderSettings settings = null,
             Action throwOnCancel = null,
-            Func<SymDef, bool> only = null)
+            Func<SymDef, bool> symbolsOnly = null)
         {
             ArgumentNullException.ThrowIfNull(map);
             ArgumentOutOfRangeException.ThrowIfLessThan(pixelWidth, 1);
@@ -118,10 +118,10 @@ namespace OcadViewer.Core
                 target.PushAntiAliasing(settings.AntiAlias);
 
                 using (map.Read()) {
-                    if (only is null)
+                    if (symbolsOnly is null)
                         map.Draw(target, mapArea, renderOptions, throwOnCancel);
                     else
-                        DrawOnly(map, only, target, mapArea, renderOptions, throwOnCancel);
+                        DrawSymbolsOnly(map, symbolsOnly, target, mapArea, renderOptions, throwOnCancel);
                 }
 
                 bitmap = ((Skia_Bitmap)target.FinishBitmap()).Bitmap;
@@ -132,7 +132,7 @@ namespace OcadViewer.Core
         }
 
         /// <summary>
-        /// Draws the symbols of the symbol definitions <paramref name="only"/> picks,
+        /// Draws the symbols of the symbol definitions <paramref name="symbolsOnly"/> picks,
         /// as <c>Map.Draw</c> would draw them with every other definition hidden.
         /// </summary>
         /// <remarks>
@@ -146,10 +146,10 @@ namespace OcadViewer.Core
         /// ChosenSymbolsRenderTests hold the two to the same pixels. Templates are
         /// left out: they are not symbols, so nobody chose them.
         /// </remarks>
-        private static void DrawOnly(Map map, Func<SymDef, bool> only, IGraphicsTarget target,
+        private static void DrawSymbolsOnly(Map map, Func<SymDef, bool> symbolsOnly, IGraphicsTarget target,
                                      RectangleF area, RenderOptions options, Action throwOnCancel)
         {
-            List<SymDef> chosen = [.. map.AllSymdefs.Where(s => map.IsSymdefVisible(s) && only(s))];
+            List<SymDef> chosen = [.. map.AllSymdefs.Where(s => map.IsSymdefVisible(s) && symbolsOnly(s))];
 
             DrawLayer(map.ImageColor);
             foreach (SymColor color in map.AllColors)

@@ -449,12 +449,12 @@ namespace OcadViewer.Core
         /// </summary>
         /// <remarks>
         /// Only reads the map, so a tile can be drawn from it at the same time
-        /// (<see cref="MapRenderer.Render"/>'s <c>only</c>).
+        /// (<see cref="MapRenderer.Render"/>'s <c>symbolsOnly</c>).
         /// </remarks>
         private static SKBitmap RenderShowing(Map map, HashSet<int> only, ChangeMaskPlan plan,
                                               MapRenderSettings settings)
             => MapRenderer.Render(map, plan.Area, plan.Width, plan.Height, settings,
-                                  only: only is null ? null : symdef => only.Contains(SymbolNumber(symdef))).Bitmap;
+                                  symbolsOnly: only is null ? null : symdef => only.Contains(SymbolNumber(symdef))).Bitmap;
 
         /// <summary>
         /// A symbol's OCAD number times 1000, as <see cref="OcadSymbol.Number"/> has
