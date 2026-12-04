@@ -103,8 +103,8 @@
                             arrives, so a link to #supportedBrowsers still lands
                             on the heading once the screenshots above it load.
                         *@
-                        <a href="@(ImageBase + image.File)">
-                            <img src="@(ImageBase + image.File)" class="my-3 w-100"
+                        <a href="@image.Src">
+                            <img src="@image.Src" class="my-3 w-100"
                                  width="@image.Width" height="@image.Height" alt="@L[image.AltKey]" />
                         </a>
                     }
@@ -134,22 +134,25 @@
 </div>
 
 @code {
-    // The same hosted screenshots the Angular page links to.
+    // The same hosted screenshots the Angular page links to, except those that
+    // have been retaken in this app, which are served with it from img/.
     private const string ImageBase = "https://ocadversioner.blob.core.windows.net/about-page-imgs/";
 
-    private sealed record Screenshot(string File, int Width, int Height, string AltKey);
+    private static string Hosted(string file) => ImageBase + file;
+
+    private sealed record Screenshot(string Src, int Width, int Height, string AltKey);
 
     private static readonly (string TextKey, Screenshot[] Images)[] Steps =
     [
         ("#_aboutHowItWorks1", [
-            new("projectFolder.png", 673, 213, "#_aboutImgProjectFolder"),
-            new("userConfirmation.png", 444, 141, "#_aboutImgUserConfirmation")
+            new(Hosted("projectFolder.png"), 673, 213, "#_aboutImgProjectFolder"),
+            new(Hosted("userConfirmation.png"), 444, 141, "#_aboutImgUserConfirmation")
         ]),
-        ("#_aboutHowItWorks2", [new("releases.png", 668, 233, "#_aboutImgReleases")]),
-        ("#_aboutHowItWorks3", [new("v1.png", 321, 327, "#_aboutImgV1")]),
-        ("#_aboutHowItWorks4", [new("v1Folder.png", 643, 218, "#_aboutImgV1Folder")]),
-        ("#_aboutHowItWorks5", [new("noDiff.png", 975, 439, "#_aboutImgNoDiff")]),
-        ("#_aboutHowItWorks6", [new("diffTable.png", 967, 381, "#_aboutImgDiffTable")])
+        ("#_aboutHowItWorks2", [new(Hosted("releases.png"), 668, 233, "#_aboutImgReleases")]),
+        ("#_aboutHowItWorks3", [new(Hosted("v1.png"), 321, 327, "#_aboutImgV1")]),
+        ("#_aboutHowItWorks4", [new(Hosted("v1Folder.png"), 643, 218, "#_aboutImgV1Folder")]),
+        ("#_aboutHowItWorks5", [new("img/working-file-changes.png", 962, 460, "#_aboutImgWorkingFileChanges")]),
+        ("#_aboutHowItWorks6", [new(Hosted("diffTable.png"), 967, 381, "#_aboutImgDiffTable")])
     ];
 
     private ElementReference supportedBrowsersHeading;
