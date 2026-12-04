@@ -1,6 +1,7 @@
+@using OcadViewer.Core
 @using OcadViewer.Versioning
 @using OcadViewer.Wasm.Services
-@implements IAsyncDisposable
+@inherits LocalisedComponent
 @inject IJSRuntime JS
 
 @*
@@ -102,10 +103,43 @@
             ready ??= InitialiseAsync();
     }
 
+    /// <summary>
+    /// A change of language repaints this component (<see cref="LocalisedComponent"/>),
+    /// and that is when the background menus are told their new words.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender && workspace is not null && labelsLanguage != L.Language)
+            await SendBackgroundLabelsAsync();
+    }
+
     private async Task InitialiseAsync()
     {
         module = await JS.ImportAsync("./js/mapWorkspace.js");
         workspace = await module.InvokeAsync<IJSObjectReference>("createWorkspace", leftEl, rightEl);
+
+        await SendBackgroundLabelsAsync();
+    }
+
+    /// <summary>The language the background menus were last given their words in.</summary>
+    private string labelsLanguage;
+
+    /// <summary>
+    /// The background menus are drawn by Leaflet, outside Blazor, so their words
+    /// are handed over - again whenever the language changes.
+    /// </summary>
+    private async Task SendBackgroundLabelsAsync()
+    {
+        // Noted before the call, so a second repaint while it is in flight does not send them twice.
+        labelsLanguage = L.Language;
+
+        await workspace.InvokeVoidAsync("setBackgroundLabels", new {
+            background = L["#_backgroundMap"],
+            none = L["#_noBackgroundMap"],
+            opacity = L["#_mapOpacity"],
+            noGeoreference = L["#_noGeoreferenceForBackground"],
+            offline = L["#_noInternetConnection"]
+        });
     }
 
     /// <summary>
@@ -162,18 +196,33 @@
     /// <summary>
     /// Shows where two versions differ, as a tinted overlay on the newer one.
     /// </summary>
+    /// <param name="symbols">
+    /// Symbol numbers times 1000 to show the changes of alone; empty for the
+    /// whole map.
+    /// </param>
     /// <remarks>
     /// The mask costs two whole-map renders, so it is computed once per
-    /// comparison and kept, image and all - turning the overlay off and on
-    /// again is free.
+    /// comparison and symbol selection and kept, image and all - turning the
+    /// overlay off and on again, or going back to the last selection, is free.
     /// </remarks>
     public async Task<ChangeSummary> ShowChangesAsync(
-        string olderVersion, string newerVersion, bool show)
+        string olderVersion, string newerVersion, bool show, IReadOnlyCollection<int> symbols)
     {
         await (ready ??= InitialiseAsync());
 
         return await workspace.InvokeAsync<ChangeSummary>(
-            "showChanges", olderVersion, newerVersion, show);
+            "showChanges", olderVersion, newerVersion, show, symbols ?? []);
+    }
+
+    /// <summary>
+    /// Per symbol, what changed between two parsed versions, in number order;
+    /// <c>null</c> when either cannot be read object by object.
+    /// </summary>
+    public async Task<IReadOnlyList<SymbolChange>> SymbolChangesAsync(string olderVersion, string newerVersion)
+    {
+        await (ready ??= InitialiseAsync());
+
+        return await workspace.InvokeAsync<SymbolChange[]>("symbolChanges", olderVersion, newerVersion);
     }
 
     /// <summary>
@@ -200,7 +249,7 @@
         await workspace.InvokeVoidAsync("reset");
     }
 
-    public async ValueTask DisposeAsync()
+    protected override async ValueTask DisposeAsyncCore()
     {
         await workspace.ReleaseAsync("dispose");
         await module.ReleaseAsync();

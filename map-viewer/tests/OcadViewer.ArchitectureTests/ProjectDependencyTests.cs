@@ -14,13 +14,19 @@ namespace OcadViewer.ArchitectureTests;
 ///
 /// <code>
 ///   Graphics2D ← MapModel ← Map_SkiaStd ← OcadViewer.Core ← RenderCli
-///                                              ↑
+///                                          │   ↑
 ///                      OcadViewer.Versioning ← OcadViewer.Wasm
-///   OcadViewer.Ocd ←       OcadViewer.Merge      ←┘
+///                                          ↓
+///   OcadViewer.Ocd ←───────────────────────┘
+///         ↑
+///   OcadViewer.Merge
 /// </code>
 ///
-/// OcadViewer.Ocd reads and edits OCAD files at the byte level; OcadViewer.Merge
-/// builds on it and nothing else.
+/// OcadViewer.Ocd reads and edits OCAD files at the byte level, and owns what
+/// counts as a change to an object or a symbol (its ContentComparer).
+/// OcadViewer.Merge builds on it and nothing else. OcadViewer.Core reads files
+/// with it beside the renderer, to tell which symbols' objects changed between
+/// two versions - by the same rules the merge uses.
 ///
 /// Nothing in the compiler keeps it that way: one <c>using</c> of
 /// Microsoft.AspNetCore in the wrong project compiles. These tests do.
@@ -38,7 +44,7 @@ public sealed class ProjectDependencyTests
         ["DotSpatial.Projections"] = [],
         ["MapModel"] = ["Graphics2D", "DotSpatial.Projections"],
         ["Map_SkiaStd"] = ["Graphics2D", "MapModel"],
-        ["OcadViewer.Core"] = ["Map_SkiaStd"],
+        ["OcadViewer.Core"] = ["Map_SkiaStd", "DotSpatial.Projections", "OcadViewer.Ocd"],
         ["OcadViewer.Versioning"] = [],
         ["OcadViewer.Ocd"] = [],
         ["OcadViewer.Merge"] = ["OcadViewer.Ocd"],

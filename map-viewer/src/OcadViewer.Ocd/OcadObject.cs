@@ -128,6 +128,41 @@ public sealed class OcadObject
         return mine[texts..].SequenceEqual(theirs[texts..]);
     }
 
+    /// <summary>
+    /// A hash over what <see cref="SameContent"/> compares, so objects it calls the
+    /// same always hash alike.
+    /// </summary>
+    /// <param name="withPositions">
+    /// Whether coordinate values count. Only when they must match exactly: with a
+    /// tolerance, two objects a unit apart are the same yet would hash apart.
+    /// Coordinate flags count either way.
+    /// </param>
+    internal int ContentHash(ObjectFields ignoring, bool withPositions)
+    {
+        HashCode hash = new();
+        hash.Add(Layout.Version);
+        hash.Add(Status);
+        hash.Add(Coords.Count);
+
+        ReadOnlySpan<byte> record = UsedRecord;
+        for (int i = 0; i < Layout.ObjectHeaderSize; i++) {
+            if (!IsIgnored(i, ignoring))
+                hash.Add(record[i]);
+        }
+
+        foreach (OcadCoord coord in Coords) {
+            hash.Add(coord.XFlags);
+            hash.Add(coord.YFlags);
+            if (withPositions) {
+                hash.Add(coord.X);
+                hash.Add(coord.Y);
+            }
+        }
+
+        hash.AddBytes(record[(Layout.ObjectHeaderSize + Coords.Count * OcadCoord.Size)..]);
+        return hash.ToHashCode();
+    }
+
     private bool IsIgnored(int offset, ObjectFields ignoring)
         => (ignoring.HasFlag(ObjectFields.CreationDate) && InRange(offset, Layout.ObjectCreatedOffset, 8))
         || (ignoring.HasFlag(ObjectFields.ModificationDate) && InRange(offset, Layout.ObjectModifiedOffset, 8))

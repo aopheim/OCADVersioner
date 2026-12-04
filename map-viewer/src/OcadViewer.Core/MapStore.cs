@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
+using System.Linq;
 using System.Runtime.InteropServices;
+
+using OcadViewer.Ocd;
 
 using PurplePen.MapModel;
 
@@ -14,7 +18,8 @@ namespace OcadViewer.Core
     public sealed class StoredMap : IDisposable
     {
         internal StoredMap(string key, int loadId, Map map, RectangleF bounds, int formatVersion,
-                           TimeSpan parseTime, string georeference)
+                           TimeSpan parseTime, string georeference,
+                           IReadOnlyDictionary<string, PaperTransform> paperToGrid)
         {
             Key = key;
             LoadId = loadId;
@@ -22,6 +27,7 @@ namespace OcadViewer.Core
             FormatVersion = formatVersion;
             ParseTime = parseTime;
             Georeference = georeference;
+            PaperToGrid = paperToGrid;
             Map = map;
         }
 
@@ -49,7 +55,21 @@ namespace OcadViewer.Core
         /// </summary>
         public string Georeference { get; }
 
+        /// <summary>
+        /// Where the paper is on each background map's tile grid, keyed by grid name
+        /// (<see cref="TileGrid.Name"/>), read from the file's georeference;
+        /// <c>null</c> when it has none that can be used.
+        /// </summary>
+        public IReadOnlyDictionary<string, PaperTransform> PaperToGrid { get; }
+
         internal Map Map { get; }
+
+        /// <summary>
+        /// The same file as OCAD stored it, object by object, for telling which
+        /// symbols changed (<see cref="SymbolChanges"/>). <c>null</c> when the byte
+        /// reader cannot read a file the renderer can, such as an old format.
+        /// </summary>
+        internal OcadFile Contents { get; init; }
 
         public void Dispose() => Map.Dispose();
     }
@@ -127,6 +147,12 @@ namespace OcadViewer.Core
         /// <summary>The last <see cref="StoredMap.LoadId"/> handed out.</summary>
         private int loads;
 
+        /// <summary>
+        /// What changed per symbol, by the load ids of the older and newer map it
+        /// was worked out from; null where either could not be read (<see cref="SymbolChanges"/>).
+        /// </summary>
+        private readonly Dictionary<(int Older, int Newer), IReadOnlyList<SymbolChange>> symbolLists = [];
+
         /// <summary>Keys in touch order, least recently used first.</summary>
         private readonly List<string> recent = [];
 
@@ -197,7 +223,10 @@ namespace OcadViewer.Core
             }
 
             var stored = new StoredMap(key, ++loads, loaded.Map, bounds, loaded.Format.version,
-                                       loaded.ParseTime, GeoreferenceOf(loaded.Map));
+                                       loaded.ParseTime, GeoreferenceOf(loaded.Map),
+                                       Georeference.Of(loaded.Map, bounds)) {
+                Contents = ReadContents(data)
+            };
 
             Unload(key);
             maps.Add(key, stored);
@@ -217,6 +246,97 @@ namespace OcadViewer.Core
             return stored;
         }
 
+        /// <summary>
+        /// The web tiles of a background map to draw on one square canvas over
+        /// <paramref name="key"/>'s map, and where. Empty when the map is not held,
+        /// the source is unknown, or the map cannot be placed on the source's grid.
+        /// </summary>
+        /// <param name="minX">The canvas's left edge, in paper millimetres.</param>
+        /// <param name="maxY">The canvas's top edge, in paper millimetres.</param>
+        /// <param name="mmPerPixel">Paper millimetres per canvas pixel.</param>
+        /// <param name="pixels">Canvas pixels along a side.</param>
+        public IReadOnlyList<BackgroundTile> BackgroundTiles(string key, string sourceId, double minX, double maxY,
+                                                             double mmPerPixel, int pixels)
+        {
+            BackgroundSource source = BackgroundMaps.Find(sourceId);
+            StoredMap map = Get(key);
+            if (source is null || map?.PaperToGrid is null
+                || !map.PaperToGrid.TryGetValue(source.Grid.Name, out PaperTransform toGrid))
+                return [];
+
+            return BackgroundMaps.TilesUnder(source, toGrid, minX, maxY, mmPerPixel, pixels);
+        }
+
+        /// <summary>
+        /// The file read object by object, or <c>null</c> if the byte reader cannot
+        /// read it. The map still shows; only the symbol badges go without.
+        /// </summary>
+        private static OcadFile ReadContents(byte[] data)
+        {
+            try {
+                return OcadFile.Read(data);
+            }
+            catch (Exception e) when (e is OcadFormatException or NotSupportedException
+                                         or ArgumentException or IndexOutOfRangeException) {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Per symbol, what changed between two versions: every symbol either one
+        /// defines or uses, in number order (<see cref="Core.SymbolChanges.Between"/>).
+        /// </summary>
+        /// <returns>
+        /// <c>null</c> if either version is not held, or could not be read object
+        /// by object.
+        /// </returns>
+        /// <remarks>
+        /// Kept per pair once worked out, which takes over a second on a real map
+        /// and is asked for each time the symbol menu opens. The pair is named by
+        /// load, not by key, and a map leaving the store takes its lists with it,
+        /// so a working file read again under the same name is never answered
+        /// from the file it replaced. A pair that cannot be read is kept too: it
+        /// will not become readable without being loaded again.
+        /// </remarks>
+        public IReadOnlyList<SymbolChange> SymbolChanges(string olderKey, string newerKey)
+        {
+            StoredMap older = Get(olderKey);
+            StoredMap newer = Get(newerKey);
+            if (older is null || newer is null)
+                return null;
+
+            (int Older, int Newer) pair = (older.LoadId, newer.LoadId);
+            if (!symbolLists.TryGetValue(pair, out IReadOnlyList<SymbolChange> changes)) {
+                changes = older.Contents is null || newer.Contents is null
+                    ? null
+                    : Core.SymbolChanges.Between(older.Contents, newer.Contents);
+                symbolLists.Add(pair, changes);
+            }
+
+            return changes;
+        }
+
+        /// <summary>Whether <see cref="SymbolChanges"/> would answer at once for this pair.</summary>
+        /// <remarks>
+        /// So a caller can show it is working before a list that takes a second
+        /// is worked out. Asking is not using: the maps keep their place in the store.
+        /// </remarks>
+        public bool HasSymbolChanges(string olderKey, string newerKey) =>
+            olderKey is not null && newerKey is not null
+            && maps.TryGetValue(olderKey, out StoredMap older)
+            && maps.TryGetValue(newerKey, out StoredMap newer)
+            && symbolLists.ContainsKey((older.LoadId, newer.LoadId));
+
+        /// <summary>How many symbol lists are kept.</summary>
+        internal int SymbolListsHeld => symbolLists.Count;
+
+        /// <summary>Lets go of every symbol list worked out from <paramref name="loadId"/>.</summary>
+        private void ForgetSymbolLists(int loadId)
+        {
+            foreach ((int Older, int Newer) pair in symbolLists.Keys.Where(p => p.Older == loadId || p.Newer == loadId).ToList())
+                symbolLists.Remove(pair);
+        }
+
         /// <summary>Forgets <paramref name="key"/>. Returns whether it was there.</summary>
         public bool Unload(string key)
         {
@@ -225,6 +345,7 @@ namespace OcadViewer.Core
 
             maps.Remove(key);
             recent.Remove(key);
+            ForgetSymbolLists(stored.LoadId);
             stored.Dispose();
             return true;
         }
@@ -279,8 +400,19 @@ namespace OcadViewer.Core
         /// and changes smaller than <see cref="ChangeMask.DefaultMinimumChangeMm"/>
         /// are dropped (<see cref="ChangeMask"/>). Redefining a symbol still lights
         /// up every object using it.
+        ///
+        /// With <paramref name="symbols"/>, each version is drawn with only those
+        /// symbols - by its own symbols, so an object moved off a chosen symbol
+        /// vanishes and one moved onto it appears - and nothing else in the way.
+        /// A contour edited under a building therefore shows: this answers "did
+        /// these symbols change?", not "what can I see changed?".
         /// </remarks>
-        public byte[] RenderChangeMask(string olderKey, string newerKey, ChangeMaskPlan plan)
+        /// <param name="symbols">
+        /// OCAD symbol numbers times 1000 (101000 for 101.0) to compare alone;
+        /// <c>null</c> or empty compares the whole map.
+        /// </param>
+        public byte[] RenderChangeMask(string olderKey, string newerKey, ChangeMaskPlan plan,
+                                       IReadOnlyCollection<int> symbols = null)
         {
             ArgumentNullException.ThrowIfNull(plan);
             ArgumentOutOfRangeException.ThrowIfLessThan(plan.Width, 1);
@@ -295,16 +427,10 @@ namespace OcadViewer.Core
                 return null;
 
             MapRenderSettings crisp = WithoutAntiAliasing(Settings);
+            HashSet<int> only = symbols is { Count: > 0 } ? [.. symbols] : null;
 
-            MapRenderResult before = MapRenderer.Render(
-                older.Map, plan.Area, plan.Width, plan.Height, crisp);
-
-            using SKBitmap beforeBitmap = before.Bitmap;
-
-            MapRenderResult after = MapRenderer.Render(
-                newer.Map, plan.Area, plan.Width, plan.Height, crisp);
-
-            using SKBitmap afterBitmap = after.Bitmap;
+            using SKBitmap beforeBitmap = RenderShowing(older.Map, only, plan, crisp);
+            using SKBitmap afterBitmap = RenderShowing(newer.Map, only, plan, crisp);
 
             double pixelsPerMillimetre = plan.Width / (double)plan.Area.Width;
             (int tolerance, int minimumSpeck) = ChangeMask.PixelsFor(pixelsPerMillimetre);
@@ -315,6 +441,33 @@ namespace OcadViewer.Core
                 MemoryMarshal.Cast<byte, uint>(beforeBitmap.GetPixelSpan()),
                 MemoryMarshal.Cast<byte, uint>(afterBitmap.GetPixelSpan()),
                 plan.Width, plan.Height, tolerance, minimumSpeck, Classify);
+        }
+
+        /// <summary>
+        /// Draws <paramref name="map"/> for a comparison: all of it, or only the
+        /// symbols numbered in <paramref name="only"/>.
+        /// </summary>
+        /// <remarks>
+        /// Only reads the map, so a tile can be drawn from it at the same time
+        /// (<see cref="MapRenderer.Render"/>'s <c>symbolsOnly</c>).
+        /// </remarks>
+        private static SKBitmap RenderShowing(Map map, HashSet<int> only, ChangeMaskPlan plan,
+                                              MapRenderSettings settings)
+            => MapRenderer.Render(map, plan.Area, plan.Width, plan.Height, settings,
+                                  symbolsOnly: only is null ? null : symdef => only.Contains(SymbolNumber(symdef))).Bitmap;
+
+        /// <summary>
+        /// A symbol's OCAD number times 1000, as <see cref="OcadSymbol.Number"/> has
+        /// it, from the "101.0" form the renderer keeps. -1 for one it cannot read.
+        /// </summary>
+        internal static int SymbolNumber(SymDef symdef)
+        {
+            string[] parts = symdef.SymbolId?.Split('.') ?? [];
+            return parts.Length == 2
+                   && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int whole)
+                   && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int fraction)
+                ? whole * 1000 + fraction
+                : -1;
         }
 
         /// <summary>What kind of change a pixel is, from its colour before and after.</summary>
@@ -434,6 +587,7 @@ namespace OcadViewer.Core
 
             maps.Clear();
             recent.Clear();
+            symbolLists.Clear();
         }
 
         public void Dispose() => Clear();
