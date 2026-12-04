@@ -68,7 +68,11 @@ export async function initialise(connectionString) {
             // and no tracing headers are added to them. For an app with no
             // backend they were noise.
             disableAjaxTracking: true,
-            disableFetchTracking: true
+            disableFetchTracking: true,
+
+            // A rejected promise nobody awaits is as much a bug as a throw, and
+            // much of this app is async. Rationed like every other error.
+            enableUnhandledPromiseRejectionTracking: true
         }
     });
     insights.loadAppInsights();
