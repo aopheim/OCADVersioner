@@ -21,6 +21,19 @@ import { createSyncedMaps } from './leafletViewport.js';
 import { paint, coverage } from './changeMask.js';
 
 /**
+ * Resolves once the browser has painted what the page holds now. One animation
+ * frame runs just before a paint, so the second comes after it. A tab in the
+ * background runs no frames at all, hence the timeout: nobody is looking there,
+ * and the page should not sit busy until they come back.
+ */
+function nextPaint() {
+    return new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+        setTimeout(resolve, 100);
+    });
+}
+
+/**
  * Builds the viewer over two elements.
  * @returns {Promise<{parse: Function, draw: Function, showFile: Function, showChanges: Function,
  *                    setMapVisible: Function, reset: Function,
@@ -31,15 +44,32 @@ export async function createWorkspace(leftEl, rightEl) {
     const view = createSyncedMaps(leftEl, rightEl, tiles.render,
                                   { sources: tiles.backgroundSources(), tiles: tiles.backgroundTiles });
 
-    /* The change mask for one pair of parses: the bytes, the plan they were drawn
-     * to, the image painted from them and how much they cover. Kept because
-     * computing it means rendering both whole maps, while turning the overlay
-     * off and on again should cost nothing. */
+    /* Change masks for one pair of parses, one per symbol selection: the bytes,
+     * the plan they were drawn to, the image painted from them and how much they
+     * cover. Kept because computing one means rendering both whole maps, while
+     * turning the overlay off and on again, or going back to a selection just
+     * left, should cost nothing. At most MASKS_KEPT, the least recently shown
+     * going first: a mask can be tens of megabytes. */
+    const MASKS_KEPT = 3;
+    const masks = new Map();
+
+    /* The mask last asked for - the one on screen while the overlay is on. */
     let changes = null;
 
+    function forgetMask(fullKey) {
+        const mask = masks.get(fullKey);
+        if (mask?.url) URL.revokeObjectURL(mask.url);
+        masks.delete(fullKey);
+    }
+
     function forgetChanges() {
-        if (changes?.url) URL.revokeObjectURL(changes.url);
+        for (const fullKey of [...masks.keys()]) forgetMask(fullKey);
         changes = null;
+    }
+
+    /** The same selection always gives the same key, whatever order it came in. */
+    function selectionKey(symbols) {
+        return [...(symbols ?? [])].sort((a, b) => a - b).join(',');
     }
 
     /**
@@ -183,9 +213,11 @@ export async function createWorkspace(leftEl, rightEl) {
          * this is what was done to it - and tinting the older one as well would
          * cover the very pixels you turn to it to see.
          *
+         * @param symbols symbol numbers times 1000 to compare alone; empty or
+         *        missing for the whole map
          * @returns what was drawn, for reporting: size, pixel counts, timings
          */
-        async showChanges(olderName, newerName, show) {
+        async showChanges(olderName, newerName, show, symbols = []) {
             if (!show) {
                 view.clearOverlays();
                 return { shown: false };
@@ -195,17 +227,26 @@ export async function createWorkspace(leftEl, rightEl) {
             if (!key)
                 throw new Error(`${olderName} and ${newerName} are not both loaded.`);
 
+            const fullKey = `${key}|${selectionKey(symbols)}`;
             let computedMs = 0;
 
-            if (changes?.key !== key) {
-                forgetChanges();
+            if (masks.has(fullKey)) {
+                // Touched, so the least recently shown is the first to go.
+                changes = masks.get(fullKey);
+                masks.delete(fullKey);
+                masks.set(fullKey, changes);
+            }
+            else {
+                // Masks of another pair of parses will not be asked for again.
+                for (const [other, mask] of [...masks])
+                    if (mask.key !== key) forgetMask(other);
 
                 const plan = tiles.planChangeMask(olderName, newerName);
                 if (!plan.ok)
                     throw new Error(plan.error ?? `Cannot measure ${olderName} against ${newerName}.`);
 
                 const started = performance.now();
-                const mask = tiles.renderChangeMask(olderName, newerName, plan);
+                const mask = tiles.renderChangeMask(olderName, newerName, plan, [...(symbols ?? [])]);
                 computedMs = performance.now() - started;
 
                 if (!mask)
@@ -216,6 +257,10 @@ export async function createWorkspace(leftEl, rightEl) {
                     covered: coverage(mask, plan),
                     url: await paint(mask, plan)
                 };
+                masks.set(fullKey, changes);
+
+                while (masks.size > MASKS_KEPT)
+                    forgetMask(masks.keys().next().value);
             }
 
             const side = sideShowing(newerName);
@@ -236,6 +281,22 @@ export async function createWorkspace(leftEl, rightEl) {
                 shownPixels: changes.covered.shown,
                 totalPixels: changes.covered.total
             };
+        },
+
+        /**
+         * Per symbol, what changed between two parsed versions, for the symbol
+         * filter: every symbol either defines or uses, in number order.
+         *
+         * Kept by the store once worked out. Working it out takes about a second
+         * and holds the page's only thread, so the first time a frame is let
+         * through first: the spinner, progress line or overlay the page has just
+         * put up is on screen while it waits, instead of a page that looks hung.
+         * @returns {Promise<object[] | null>} null when either cannot be read object by object
+         */
+        async symbolChanges(olderName, newerName) {
+            if (!tiles.hasSymbolChanges(olderName, newerName))
+                await nextPaint();
+            return tiles.symbolChanges(olderName, newerName);
         },
 
         /**
