@@ -104,7 +104,8 @@
                             on the heading once the screenshots above it load.
                         *@
                         <a href="@image.Src">
-                            <img src="@image.Src" class="my-3 w-100"
+                            <img src="@image.Src" class="my-3 w-100 @(image.MaxWidth is null ? "" : "d-block mx-auto")"
+                                 style="@(image.MaxWidth is { } max ? $"max-width: {max}px" : null)"
                                  width="@image.Width" height="@image.Height" alt="@L[image.AltKey]" />
                         </a>
                     }
@@ -140,7 +141,12 @@
 
     private static string Hosted(string file) => ImageBase + file;
 
-    private sealed record Screenshot(string Src, int Width, int Height, string AltKey);
+    /// <param name="MaxWidth">
+    /// The widest it is shown, in CSS pixels; null to fill the column. For a
+    /// narrow picture such as the version list, which would be blown up to
+    /// several times its size and fill the screen.
+    /// </param>
+    private sealed record Screenshot(string Src, int Width, int Height, string AltKey, int? MaxWidth = null);
 
     private static readonly (string TextKey, Screenshot[] Images)[] Steps =
     [
@@ -151,8 +157,8 @@
         ("#_aboutHowItWorks2", [new(Hosted("releases.png"), 668, 233, "#_aboutImgReleases")]),
         ("#_aboutHowItWorks3", [new(Hosted("v1.png"), 321, 327, "#_aboutImgV1")]),
         ("#_aboutHowItWorks4", [new(Hosted("v1Folder.png"), 643, 218, "#_aboutImgV1Folder")]),
-        ("#_aboutHowItWorks5", [new("img/working-file-changes.png", 962, 460, "#_aboutImgWorkingFileChanges")]),
-        ("#_aboutHowItWorks6", [new(Hosted("diffTable.png"), 967, 381, "#_aboutImgDiffTable")])
+        ("#_aboutHowItWorks5", [new(Hosted("working-file-changes.gif"), 962, 460, "#_aboutImgWorkingFileChanges")]),
+        ("#_aboutHowItWorks6", [new("img/version-list.png", 518, 950, "#_aboutImgVersionList", MaxWidth: 259)])
     ];
 
     private ElementReference supportedBrowsersHeading;
