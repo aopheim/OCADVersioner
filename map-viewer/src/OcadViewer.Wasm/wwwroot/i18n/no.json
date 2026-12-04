@@ -23,7 +23,7 @@
     "#_aboutImgReleases": "Prosjektmappen med Map.ocd og den nye mappen Releases",
     "#_aboutImgV1": "Skjemaet for å opprette versjon V1 av Map.ocd, med tittel og beskrivelse",
     "#_aboutImgV1Folder": "Mappen Releases/V1 med V1.json og V1.ocd",
-    "#_aboutImgNoDiff": "Splitt-visning som sammenligner Map.ocd med V1, uten forskjeller",
+    "#_aboutImgWorkingFileChanges": "Splitt-visning som sammenligner V1 med Map.ocd. Endringene som er lagret siden V1 vises som et rødt overlegg.",
     "#_aboutImgDiffTable": "Tabell over symboler som er lagt til, med symbolnummer, navn, lengde, areal og tidspunkter",
     "#_added": "Lagt til",
     "#_areaInSquareMeters": "Areal [m²]",

@@ -22,7 +22,7 @@
     "#_aboutImgReleases": "The project folder with Map.ocd and the new Releases folder",
     "#_aboutImgV1": "The form for creating version V1 of Map.ocd, with a title and a description",
     "#_aboutImgV1Folder": "The folder Releases/V1 containing V1.json and V1.ocd",
-    "#_aboutImgNoDiff": "Split view comparing Map.ocd with V1, with no differences",
+    "#_aboutImgWorkingFileChanges": "Split view comparing V1 with Map.ocd. The changes saved since V1 are shown as a red overlay.",
     "#_aboutImgDiffTable": "Table of added symbols with symbol number, name, length, area and timestamps",
     "#_aboutPageLinkPt1": "Read more about OCADVersioner here",
     "#_added": "Added",
