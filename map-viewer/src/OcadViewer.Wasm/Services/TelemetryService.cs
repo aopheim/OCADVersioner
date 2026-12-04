@@ -68,8 +68,11 @@ public sealed class TelemetryService(IJSRuntime js, ILogger<TelemetryService> lo
         if (exception is null)
             return;
 
+        // ToString() rather than StackTrace: it carries every inner exception,
+        // with its own type, message and frames, where StackTrace has only the
+        // outermost - often a wrapper that says nothing about the cause.
         await SafeAsync(m => m.InvokeVoidAsync("trackException",
-            exception.Message, exception.StackTrace, exception.GetType().FullName,
+            exception.Message, exception.ToString(), exception.GetType().FullName,
             (int)severity, properties));
     }
 
