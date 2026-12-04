@@ -102,6 +102,7 @@
     <div class="row p-5 my-4 bg-body-tertiary rounded-3">
         <h1>@L["#_aboutCreditsTitle"]</h1>
         <p>@((MarkupString)L["#_aboutCreditsText"])</p>
+        <p>@((MarkupString)string.Format(L["#_aboutHobbyText"], ContactLink))</p>
         <p class="text-muted small mb-0">@((MarkupString)L["#_aboutTelemetryText"])</p>
     </div>
 
@@ -144,6 +145,12 @@
     {
         return image.Src.Replace("{lang}", L.Language);
     }
+
+    // Put together here rather than written in the i18n files or the page, so
+    // the address only exists once the app has run and simple scrapers miss it.
+    private static readonly string ContactAddress = string.Join("@", "adrian.i.opheim", "gmail.com");
+
+    private static readonly string ContactLink = $"<a href='mailto:{ContactAddress}'>{ContactAddress}</a>";
 
     private ElementReference supportedBrowsersHeading;
 
