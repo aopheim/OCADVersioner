@@ -83,8 +83,8 @@
                             on the heading once the screenshots above it load.
                         
                         *@
-                        <a href="@image.Src">
-                            <img src="@image.Src" class="my-3 w-100 @(image.MaxWidth is null ? "" : "d-block mx-auto")"
+                        <a href="@SrcFor(image)">
+                            <img src="@SrcFor(image)" class="my-3 w-100 @(image.MaxWidth is null ? "" : "d-block mx-auto")"
                                  style="@(image.MaxWidth is { } max ? $"max-width: {max}px" : null)"
                                  width="@image.Width" height="@image.Height" alt="@L[image.AltKey]"/>
                         </a>
@@ -124,6 +124,7 @@
     ///     narrow picture such as the version list, which would be blown up to
     ///     several times its size and fill the screen.
     /// </param>
+    /// <param name="Src">The address; {lang} in it is replaced by the page's language code.</param>
     private sealed record Screenshot(string Src, int Width, int Height, string AltKey, int? MaxWidth = null);
 
     private static readonly (string TextKey, Screenshot[] Images)[] Steps =
@@ -136,8 +137,13 @@
         ("#_aboutHowItWorks3", [new Screenshot(Hosted("v1.png"), 321, 327, "#_aboutImgV1")]),
         ("#_aboutHowItWorks4", [new Screenshot(Hosted("v1Folder.png"), 643, 218, "#_aboutImgV1Folder")]),
         ("#_aboutHowItWorks5", [new Screenshot(Hosted("working-file-changes.gif"), 962, 460, "#_aboutImgWorkingFileChanges")]),
-        ("#_aboutHowItWorks6", [new Screenshot("img/version-list.png", 518, 950, "#_aboutImgVersionList", 259)])
+        ("#_aboutHowItWorks6", [new Screenshot("img/version-list-{lang}.png", 518, 950, "#_aboutImgVersionList", 259)])
     ];
+
+    private string SrcFor(Screenshot image)
+    {
+        return image.Src.Replace("{lang}", L.Language);
+    }
 
     private ElementReference supportedBrowsersHeading;
 
