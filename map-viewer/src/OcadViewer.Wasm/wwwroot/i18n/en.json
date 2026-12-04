@@ -1,7 +1,7 @@
 {
     "#_about": "About",
     "#_aboutJumboText": "OCADVersioner helps you create and compare versions of your OCAD map in a simple and clear way.",
-    "#_aboutScreenshotPlaceholder": "Insert screenshot here",
+    "#_aboutImgSplitView": "The split view compares two versions of a map. The changes are shown as a red overlay.",
     "#_aboutLocalTitle": "Everything happens locally",
     "#_aboutLocalText": "OCADVersioner is a program that runs in the browser and does not need to be installed. Everything happens locally on your device, and no map files are uploaded to a server.",
     "#_aboutDiffTitle": "See what has changed in your map",

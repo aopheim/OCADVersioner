@@ -2,7 +2,7 @@
     "#_aboutPageLinkPt1": "Les mer om OCADVersioner her",
     "#_about": "Om",
     "#_aboutJumboText": "OCADVersioner hjelper deg med å opprette og sammenligne versjoner av ditt OCAD-kart på en enkel og oversiktlig måte.",
-    "#_aboutScreenshotPlaceholder": "Sett inn skjermbilde her",
+    "#_aboutImgSplitView": "Splitt-visningen sammenligner to versjoner av et kart. Endringene vises som et rødt overlegg.",
     "#_aboutLocalTitle": "Alt foregår lokalt",
     "#_aboutLocalText": "OCADVersioner er et program som kjører i nettleseren, og trenger ikke installeres. Alt foregår lokalt på din enhet, og ingen kartfiler blir lastet opp til en server.",
     "#_aboutDiffTitle": "Se hvilke endringer som er gjort i kartet ditt",

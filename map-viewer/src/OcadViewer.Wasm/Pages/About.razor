@@ -44,14 +44,19 @@
     </header>
 
     <div class="row p-5 mb-4 bg-body-tertiary rounded-3">
-        <div class="col-md-8 container-fluid py-5">
+        @* The text takes a quarter and the split view three quarters from lg up,
+           so the two maps are big enough to see the changes in. Below lg a
+           quarter is too narrow for the heading, so the two stack. *@
+        <div class="col-lg-3 align-self-center py-3">
             <h1 class="display-5 fw-bold">@L["#_jumbo1Title"]</h1>
-            <p class="col-md-8 fs-4">@L["#_aboutJumboText"]</p>
+            <p class="fs-4">@L["#_aboutJumboText"]</p>
         </div>
-        <div class="col-md-4">
-            <div class="bg-body-secondary">
-                <p>@L["#_aboutScreenshotPlaceholder"]</p>
-            </div>
+        @* Served with the app rather than from the hosted screenshots below: the
+           split view, comparing two versions of Bymarkabasen, with the change
+           overlay switched off and on. *@
+        <div class="col-lg-9 align-self-center">
+            <img src="img/split-view-changes.gif" class="w-100 rounded-2 border"
+                 width="962" height="598" alt="@L["#_aboutImgSplitView"]" />
         </div>
     </div>
 
