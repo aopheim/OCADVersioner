@@ -1,26 +1,9 @@
 @page "/about"
 @using OcadViewer.Wasm.Components
 @using OcadViewer.Wasm.Services
-@inherits LocalisedComponent
+@inherits OcadViewer.Wasm.Components.LocalisedComponent
 @inject AppSettingsService SettingsService
 @inject NavigationManager Navigation
-
-@*
-    A port of ocad-versioner/src/app/pages/about-page. Same structure, Bootstrap
-    classes and screenshots; the body text, which Angular hardcodes in Norwegian,
-    comes from #_about* keys in wwwroot/i18n.
-
-    Deliberate differences:
-    - A credits section at the end. It is the home of the third-party notices,
-      which the BSD-3 licence on the vendored renderer requires to travel with
-      what is served to a browser.
-    - The title is a link and the flags are buttons, so both work from the
-      keyboard; Angular uses a clickable span and bare SVGs.
-    - The flags save the language, as the settings dialog does.
-    - The screenshots carry their size and alt text.
-    - Opening the page at #supportedBrowsers scrolls to that heading, which
-      Angular's page does not do.
-*@
 
 <PageTitle>@L["#_OCADVersioner"] - @L["#_about"]</PageTitle>
 
@@ -30,13 +13,13 @@
             <a href="" class="fs-4 text-reset text-decoration-none">@L["#_OCADVersioner"]</a>
 
             <div class="d-flex justify-content-end">
-                @foreach (var (language, index) in Localiser.Languages.Select((l, i) => (l, i))) {
-                    @* Angular spaces the first flag from the second with mx-2. *@
+                @foreach (var (language, index) in Localiser.Languages.Select((l, i) => (l, i)))
+                {
                     <button type="button" class="flag w-10 @(index == 0 ? "mx-2" : "")"
                             title="@language.Name" aria-label="@language.Name"
                             aria-pressed="@(L.Language == language.Code ? "true" : "false")"
                             @onclick="() => SelectLanguage(language.Code)">
-                        <LanguageFlag Code="@language.Code" class="d-block w-100" aria-hidden="true" />
+                        <LanguageFlag Code="@language.Code" class="d-block w-100" aria-hidden="true"/>
                     </button>
                 }
             </div>
@@ -44,19 +27,13 @@
     </header>
 
     <div class="row p-5 mb-4 bg-body-tertiary rounded-3">
-        @* The text takes a quarter and the split view three quarters from lg up,
-           so the two maps are big enough to see the changes in. Below lg a
-           quarter is too narrow for the heading, so the two stack. *@
         <div class="col-lg-3 align-self-center py-3">
             <h1 class="display-5 fw-bold">@L["#_jumbo1Title"]</h1>
             <p class="fs-4">@L["#_aboutJumboText"]</p>
         </div>
-        @* Served with the app rather than from the hosted screenshots below: the
-           split view, comparing two versions of Bymarkabasen, with the change
-           overlay switched off and on. *@
         <div class="col-lg-9 align-self-center">
-            <img src="img/split-view-changes.gif" class="w-100 rounded-2 border"
-                 width="962" height="598" alt="@L["#_aboutImgSplitView"]" />
+            <img src="@Hosted("split-view-changes.gif")" class="w-100 rounded-2 border"
+                 width="962" height="598" alt="@L["#_aboutImgSplitView"]"/>
         </div>
     </div>
 
@@ -91,22 +68,25 @@
 
     <div class="row p-5 mb-4 bg-body-tertiary rounded-3">
         <h1>@L["#_aboutHowItWorksTitle"]</h1>
-        @foreach (var step in Steps) {
+        @foreach (var step in Steps)
+        {
             <div class="row">
                 <div class="col-md-6 d-flex align-items-center">
                     <p>@((MarkupString)L[step.TextKey])</p>
                 </div>
                 <div class="col-md-6">
-                    @foreach (var image in step.Images) {
+                    @foreach (var image in step.Images)
+                    {
                         @*
                             Width and height reserve the space before the image
                             arrives, so a link to #supportedBrowsers still lands
                             on the heading once the screenshots above it load.
+                        
                         *@
                         <a href="@image.Src">
                             <img src="@image.Src" class="my-3 w-100 @(image.MaxWidth is null ? "" : "d-block mx-auto")"
                                  style="@(image.MaxWidth is { } max ? $"max-width: {max}px" : null)"
-                                 width="@image.Width" height="@image.Height" alt="@L[image.AltKey]" />
+                                 width="@image.Width" height="@image.Height" alt="@L[image.AltKey]"/>
                         </a>
                     }
                 </div>
@@ -122,10 +102,6 @@
     <div class="row p-5 my-4 bg-body-tertiary rounded-3">
         <h1>@L["#_aboutCreditsTitle"]</h1>
         <p>@((MarkupString)L["#_aboutCreditsText"])</p>
-        @*
-            Map files never leave the machine; usage data can. The distinction
-            belongs to the reader, so it is said plainly.
-        *@
         <p class="text-muted small mb-0">@((MarkupString)L["#_aboutTelemetryText"])</p>
     </div>
 
@@ -135,44 +111,46 @@
 </div>
 
 @code {
-    // The same hosted screenshots the Angular page links to, except those that
-    // have been retaken in this app, which are served with it from img/.
+    
     private const string ImageBase = "https://ocadversioner.blob.core.windows.net/about-page-imgs/";
 
-    private static string Hosted(string file) => ImageBase + file;
+    private static string Hosted(string file)
+    {
+        return ImageBase + file;
+    }
 
     /// <param name="MaxWidth">
-    /// The widest it is shown, in CSS pixels; null to fill the column. For a
-    /// narrow picture such as the version list, which would be blown up to
-    /// several times its size and fill the screen.
+    ///     The widest it is shown, in CSS pixels; null to fill the column. For a
+    ///     narrow picture such as the version list, which would be blown up to
+    ///     several times its size and fill the screen.
     /// </param>
     private sealed record Screenshot(string Src, int Width, int Height, string AltKey, int? MaxWidth = null);
 
     private static readonly (string TextKey, Screenshot[] Images)[] Steps =
     [
         ("#_aboutHowItWorks1", [
-            new(Hosted("projectFolder.png"), 673, 213, "#_aboutImgProjectFolder"),
-            new(Hosted("userConfirmation.png"), 444, 141, "#_aboutImgUserConfirmation")
+            new Screenshot(Hosted("projectFolder.png"), 673, 213, "#_aboutImgProjectFolder"),
+            new Screenshot(Hosted("userConfirmation.png"), 444, 141, "#_aboutImgUserConfirmation")
         ]),
-        ("#_aboutHowItWorks2", [new(Hosted("releases.png"), 668, 233, "#_aboutImgReleases")]),
-        ("#_aboutHowItWorks3", [new(Hosted("v1.png"), 321, 327, "#_aboutImgV1")]),
-        ("#_aboutHowItWorks4", [new(Hosted("v1Folder.png"), 643, 218, "#_aboutImgV1Folder")]),
-        ("#_aboutHowItWorks5", [new(Hosted("working-file-changes.gif"), 962, 460, "#_aboutImgWorkingFileChanges")]),
-        ("#_aboutHowItWorks6", [new("img/version-list.png", 518, 950, "#_aboutImgVersionList", MaxWidth: 259)])
+        ("#_aboutHowItWorks2", [new Screenshot(Hosted("releases.png"), 668, 233, "#_aboutImgReleases")]),
+        ("#_aboutHowItWorks3", [new Screenshot(Hosted("v1.png"), 321, 327, "#_aboutImgV1")]),
+        ("#_aboutHowItWorks4", [new Screenshot(Hosted("v1Folder.png"), 643, 218, "#_aboutImgV1Folder")]),
+        ("#_aboutHowItWorks5", [new Screenshot(Hosted("working-file-changes.gif"), 962, 460, "#_aboutImgWorkingFileChanges")]),
+        ("#_aboutHowItWorks6", [new Screenshot("img/version-list.png", 518, 950, "#_aboutImgVersionList", 259)])
     ];
 
     private ElementReference supportedBrowsersHeading;
 
     /// <summary>
-    /// Brings the heading into view when the page is opened at #supportedBrowsers,
-    /// as the unsupported-browser message on the start page links it.
+    ///     Brings the heading into view when the page is opened at #supportedBrowsers,
+    ///     as the unsupported-browser message on the start page links it.
     /// </summary>
     /// <remarks>
-    /// Neither the browser nor the router does this here: the heading does not
-    /// exist until the page renders, after the browser has looked for it, and the
-    /// router does not scroll to fragments. Focusing scrolls it into view and
-    /// tells a screen reader where the reader has landed. The screenshots above
-    /// it reserve their height, so it stays put while they load.
+    ///     Neither the browser nor the router does this here: the heading does not
+    ///     exist until the page renders, after the browser has looked for it, and the
+    ///     router does not scroll to fragments. Focusing scrolls it into view and
+    ///     tells a screen reader where the reader has landed. The screenshots above
+    ///     it reserve their height, so it stays put while they load.
     /// </remarks>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -182,5 +160,9 @@
 
     // Angular's flags here only switch for the visit; these save the choice, as
     // the settings dialog does, so it survives a reload.
-    private Task SelectLanguage(string languageCode) => SettingsService.SetLanguageAsync(languageCode);
+    private Task SelectLanguage(string languageCode)
+    {
+        return SettingsService.SetLanguageAsync(languageCode);
+    }
+
 }
