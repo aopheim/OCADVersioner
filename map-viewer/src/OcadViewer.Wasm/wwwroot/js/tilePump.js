@@ -74,7 +74,11 @@ export function createTilePump() {
         try {
             job.run();
         } catch (err) {
-            console.error('[ocad] tile job failed', err);
+            // reportError, not console.error: it raises the error as if it were
+            // uncaught - logged to the console and seen by window.onerror, where
+            // telemetry picks it up - while the pump carries on with the next
+            // tile. That keeps this module free of any import.
+            reportError(err);
         }
         nextTick();
     }
