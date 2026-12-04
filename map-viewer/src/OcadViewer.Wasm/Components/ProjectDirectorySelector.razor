@@ -3,6 +3,7 @@
 @inject ProjectService Project
 @inject AppSettingsService SettingsService
 @inject IJSRuntime JS
+@inject ILogger<ProjectDirectorySelector> Logger
 
 @*
     The start page, as the Angular app's project-directory-selector: a modal that
@@ -176,6 +177,8 @@
             // The picker throws when the user closes it, which is not an error.
         }
         catch (Exception ex) {
+            // Shown to the user, who cannot report it; logged so telemetry can.
+            Logger.LogError(ex, "Could not open the project folder");
             string message = ex.Message;
             errors.Add((ErrorType.CouldNotRead, () => message));
         }
@@ -193,6 +196,7 @@
             await Done();
         }
         catch (Exception ex) {
+            Logger.LogError(ex, "Could not open the chosen map file");
             string message = ex.Message;
             errors.Add((ErrorType.CouldNotRead, () => message));
         }

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+
 using OcadViewer.Wasm.Services;
 
 namespace OcadViewer.Wasm.Components;
@@ -38,6 +40,9 @@ public abstract class BusyPage : LocalisedComponent
     /// How far the running action is, 0 to 1, or null when it cannot say.
     /// </summary>
     protected double? Progress { get; private set; }
+
+    [Inject]
+    private ILogger<BusyPage> Logger { get; set; }
 
     private int running;
     private int blocking;
@@ -120,6 +125,12 @@ public abstract class BusyPage : LocalisedComponent
                 status = null;
         }
         catch (Exception ex) {
+            // A localised failure is one the page anticipated and explains, such
+            // as a file that is not a map. Anything else is a bug the user can
+            // only see, so it is logged, and from there reaches telemetry.
+            if (ex is not LocalisedException)
+                Logger.LogError(ex, "Action failed on {Page}", GetType().Name);
+
             Failed = true;
             // A localised failure keeps its key, so it follows a language switch
             // like the rest of the page; anything else has only its message.
