@@ -72,6 +72,10 @@ jobs:
                      '.Telemetry.ConnectionString = $k' \
                      publish/wwwroot/appsettings.json > appsettings.tmp
                   mv appsettings.tmp publish/wwwroot/appsettings.json
+                  # Publish already wrote .br/.gz copies of the file with the empty
+                  # key, and Static Web Apps serves those in preference to the
+                  # plain file. Left in place, the key above never reaches anyone.
+                  rm -f publish/wwwroot/appsettings.json.br publish/wwwroot/appsettings.json.gz
 
             - name: Build And Deploy
               id: builddeploy
@@ -93,8 +97,8 @@ jobs:
                   # and a missing one should fail the run, not pass it green
                   # with nothing deployed.
 
-            # Azure Static Web Apps compresses dynamically and does NOT serve the
-            # .br companions the publish produces. Once this is live, check
-            # Content-Encoding on dotnet.native.wasm: if it is absent, the 7 MB
-            # native module is shipping uncompressed and wants a
-            # loadBootResource hook that fetches the .br and decodes it.
+            # Azure Static Web Apps DOES serve the .br/.gz companions the publish
+            # produces, in place of the plain file, whenever the browser accepts
+            # that encoding (seen on appsettings.json: same ETag as its .br).
+            # So any file changed after publish must have its companions removed
+            # or regenerated, as the telemetry step does above.
