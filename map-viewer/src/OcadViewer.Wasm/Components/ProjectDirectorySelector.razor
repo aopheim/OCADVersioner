@@ -65,12 +65,41 @@
                         </ul>
                     </div>
                 }
+
+                @* A quiet way out for anyone who only wants to look at a map: the
+                   viewer needs no folder. Without folder access the box under the
+                   error offers it instead, so it is not said twice. *@
+                @if (supported) {
+                    <p class="w-100 m-0 small text-body-secondary text-center">
+                        @L["#_viewerLinkQuestion"]
+                        <a href="viewer" class="d-inline-flex align-items-center gap-1 py-1">
+                            @L["#_viewerLinkText"] <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </p>
+                }
             </div>
 
             @foreach (var error in errors) {
-                <p class="text-danger">@error.Message()</p>
+                <p class="text-danger px-3">@error.Message()</p>
                 @if (error.Type == ErrorType.UnsupportedBrowser) {
-                    <a href="about#supportedBrowsers">@L["#_supportedBrowsers"]</a>
+                    <p class="px-3">
+                        <a href="about#supportedBrowsers">@L["#_supportedBrowsers"]</a>
+                    </p>
+
+                    <div class="alert alert-primary mx-3 d-flex flex-column gap-2">
+                        <div class="d-flex gap-2">
+                            <i class="bi bi-eye fs-5"></i>
+                            <p class="m-0">
+                                <strong>@L["#_viewerFallbackTitle"]</strong>
+                                @L["#_viewerFallbackText"]
+                            </p>
+                        </div>
+                        @* Outlined, not solid: solid blue is the folder button,
+                           the way into versioning, and this leaves for another page. *@
+                        <a href="viewer" class="btn btn-outline-primary bg-body">
+                            @L["#_openViewer"] <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
                 }
             }
         </div>
@@ -215,7 +244,7 @@
     private static bool IsCancellation(Exception ex)
         => ex.Message.Contains("abort", StringComparison.OrdinalIgnoreCase);
 
-    // The modal is disposed, not just released: leaving the page through the About
+    // The modal is disposed, not just released: leaving the page through the About or Viewer
     // link removes this markup but not the backdrop Bootstrap put on <body>, which
     // would otherwise darken and block the next page.
     protected override async ValueTask DisposeAsyncCore()
