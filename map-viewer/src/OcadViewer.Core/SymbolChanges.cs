@@ -27,6 +27,12 @@ namespace OcadViewer.Core
     }
 
     /// <summary>
+    /// Objects added and removed between two versions, over every symbol: what the
+    /// version list shows for a release.
+    /// </summary>
+    public sealed record ChangeTotals(int Added, int Removed);
+
+    /// <summary>
     /// Counts, per symbol, the objects only one of two versions has.
     /// </summary>
     /// <remarks>
@@ -79,6 +85,23 @@ namespace OcadViewer.Core
             }
 
             return changes;
+        }
+
+        /// <summary>
+        /// The symbol filter's badges added up: every +N and every −N, so the
+        /// version list and the filter can never disagree.
+        /// </summary>
+        public static ChangeTotals Totals(IEnumerable<SymbolChange> symbols)
+        {
+            ArgumentNullException.ThrowIfNull(symbols);
+
+            int added = 0, removed = 0;
+            foreach (SymbolChange symbol in symbols) {
+                added += symbol.Added;
+                removed += symbol.Removed;
+            }
+
+            return new ChangeTotals(added, removed);
         }
 
         /// <summary>

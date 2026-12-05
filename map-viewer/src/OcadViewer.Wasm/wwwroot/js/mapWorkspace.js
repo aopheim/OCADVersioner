@@ -300,6 +300,20 @@ export async function createWorkspace(leftEl, rightEl) {
         },
 
         /**
+         * Objects added and removed between two parsed versions, for the
+         * version list. Worked out from the same kept list as symbolChanges, so
+         * it costs nothing more once the filter has been opened; the first time,
+         * a frame is let through first for the same reason.
+         * @param {string | null} olderName null when nothing comes before newerName
+         * @returns {Promise<{added: number, removed: number} | null>}
+         */
+        async changeTotals(olderName, newerName) {
+            if (olderName === null || !tiles.hasSymbolChanges(olderName, newerName))
+                await nextPaint();
+            return tiles.changeTotals(olderName, newerName);
+        },
+
+        /**
          * Shows or hides the newer map under the change overlay. Only that one:
          * the overlay is painted on it, and the older map beside it is what the
          * changes are read against.

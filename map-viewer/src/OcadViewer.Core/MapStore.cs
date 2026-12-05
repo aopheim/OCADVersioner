@@ -316,6 +316,27 @@ namespace OcadViewer.Core
             return changes;
         }
 
+        /// <summary>
+        /// Objects added and removed between two versions: the symbol filter's
+        /// numbers added up (<see cref="Core.SymbolChanges.Totals"/>), from the
+        /// same kept list.
+        /// </summary>
+        /// <param name="olderKey">
+        /// The version before, or <c>null</c> when nothing comes before the newer
+        /// one - then every object in it is added.
+        /// </param>
+        /// <returns><c>null</c> if a version is not held or could not be read object by object.</returns>
+        public ChangeTotals ChangeTotals(string olderKey, string newerKey)
+        {
+            if (olderKey is not null) {
+                IReadOnlyList<SymbolChange> changes = SymbolChanges(olderKey, newerKey);
+                return changes is null ? null : Core.SymbolChanges.Totals(changes);
+            }
+
+            OcadFile newer = Get(newerKey)?.Contents;
+            return newer is null ? null : new ChangeTotals(Added: newer.Objects.Count, Removed: 0);
+        }
+
         /// <summary>Whether <see cref="SymbolChanges"/> would answer at once for this pair.</summary>
         /// <remarks>
         /// So a caller can show it is working before a list that takes a second
