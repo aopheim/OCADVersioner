@@ -20,6 +20,13 @@ public sealed class VersionMetadata
     public int NumberOfAddedSymbols { get; set; }
     public int NumberOfEditedSymbols { get; set; }
     public int NumberOfDeletedSymbols { get; set; }
+
+    /// <summary>
+    /// How the counts above were worked out: <see cref="ReleaseCounts.CurrentVersion"/>
+    /// when this app counted them the symbol filter's way, null when the Angular
+    /// app did. This app's own field; the Angular app does not read it.
+    /// </summary>
+    public int? SymbolCountsVersion { get; set; }
 }
 
 /// <summary>One release found in the project folder.</summary>

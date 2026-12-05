@@ -1,10 +1,12 @@
 @page "/"
+@using OcadViewer.Core
 @using OcadViewer.Versioning
 @using OcadViewer.Wasm.Components
 @using OcadViewer.Wasm.Services
 @inherits BusyPage
 @inject ProjectService Project
 @inject IDiffSource DiffSource
+@inject ILogger<Workspace> CountLogger
 
 <PageTitle>@L["#_OCADVersioner"]</PageTitle>
 
@@ -232,7 +234,6 @@
                     v.Number, v.Name, v.Metadata.Title, v.Metadata.Description,
                     v.Metadata.VersionCreatedAt == default ? null : v.Metadata.VersionCreatedAt,
                     v.Metadata.NumberOfAddedSymbols,
-                    v.Metadata.NumberOfEditedSymbols,
                     v.Metadata.NumberOfDeletedSymbols))];
 
     /// <summary>
@@ -338,11 +339,62 @@
         string creating = Project.NextVersionName();
 
         await Run(() => L.Format("#_creatingNewVersion", ("newVersionName", creating)), async () => {
-            await Project.CreateVersionAsync(entry.Title, entry.Description);
+            ChangeTotals counts = await CountNewVersion();
+            await Project.CreateVersionAsync(entry.Title, entry.Description, counts?.Added, counts?.Removed);
             versionForm?.Reset();
             comparison = Project.ComparisonFor(0);
             await ShowComparison();
         });
+    }
+
+    /// <summary>
+    /// What the release about to be made adds and removes, for the version list:
+    /// the working file against the newest release, or every object in it when
+    /// there is none. Null when either cannot be read object by object.
+    /// </summary>
+    /// <remarks>
+    /// Both are parsed first - the working file again, since it may have been
+    /// saved since it was shown, and the newest release in case it is not held.
+    /// </remarks>
+    private async Task<ChangeTotals> CountNewVersion()
+    {
+        (string current, string newest) = Project.ComparisonFor(0);
+
+        await mapPair.ParseAsync(Project.SourceFor(current));
+        if (newest != current)
+            await mapPair.ParseAsync(Project.SourceFor(newest));
+
+        return await mapPair.ChangeTotalsAsync(newest == current ? null : newest, current);
+    }
+
+    /// <summary>
+    /// Fills in the version-list counts of the release on screen, when the pair
+    /// is that release against the one below it and they were not yet counted
+    /// the symbol filter's way (<see cref="ProjectService.ReleaseToRecount"/>).
+    /// </summary>
+    /// <remarks>
+    /// Both maps are already parsed, so this never loads anything of its own;
+    /// the count itself takes about a second, once per release. It happens
+    /// unasked, so a failure to write is reported to telemetry rather than to
+    /// the mapper - the list keeps the numbers it had.
+    /// </remarks>
+    private async Task RecountShownRelease(string older, string newer, Func<bool> superseded)
+    {
+        ProjectVersion release = Project.ReleaseToRecount(newer, older);
+        if (release is null)
+            return;
+
+        try {
+            Report(() => L["#_countingSymbolChanges"], null);
+            ChangeTotals counts = await mapPair.ChangeTotalsAsync(older == newer ? null : older, newer);
+            if (counts is null || superseded())
+                return;
+
+            await Project.WriteCountsAsync(release, counts.Added, counts.Removed);
+        }
+        catch (Exception ex) when (!superseded()) {
+            CountLogger.LogError(ex, "Could not write the version list counts for {Release}", release.Name);
+        }
     }
 
     /// <summary>Puts both sides of the comparison on screen.</summary>
@@ -420,6 +472,10 @@
                 Report(() => L["#_findingChanges"], null);
 
             await overlay.ApplyAsync(older, newer);
+            if (Superseded())
+                return;
+
+            await RecountShownRelease(older, newer, Superseded);
         }
         catch when (Superseded()) {
             // The mapper has already moved on; what went wrong with a comparison

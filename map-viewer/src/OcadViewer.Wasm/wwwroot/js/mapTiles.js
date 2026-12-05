@@ -90,6 +90,16 @@ export async function createTileSource() {
             return JSON.parse(interop.SymbolChanges(store, olderKey, newerKey));
         },
 
+        /**
+         * Objects added and removed between two versions: the symbolChanges
+         * badges added up. A null olderKey means nothing comes before newerKey.
+         * @returns {{added: number, removed: number} | null}
+         *          null when either version is not held or cannot be read object by object
+         */
+        changeTotals(olderKey, newerKey) {
+            return JSON.parse(interop.ChangeTotals(store, olderKey, newerKey));
+        },
+
         /** Whether symbolChanges would answer at once, rather than after a second's work. */
         hasSymbolChanges(olderKey, newerKey) {
             return interop.HasSymbolChanges(store, olderKey, newerKey);

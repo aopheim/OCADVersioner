@@ -106,17 +106,23 @@ public sealed class ProjectService(IJSRuntime js) : IAsyncDisposable
     /// <summary>
     /// Copies the working file into a new release folder and writes its metadata.
     /// </summary>
+    /// <param name="added">
+    /// Objects added since the release before, as the symbol filter counts them;
+    /// null when the maps could not be read that way.
+    /// </param>
+    /// <param name="removed">Objects removed since the release before; null with <paramref name="added"/>.</param>
     /// <remarks>
-    /// The symbol counts are written as zero until the C# diff exists. The Angular
-    /// app fills them in from its GeoJSON diff; a version created here will show
-    /// zeros in both apps' version lists until that is ported.
+    /// The counts are worked out by the caller, which holds the maps, and are
+    /// marked as the symbol filter's (<see cref="ReleaseCounts"/>). Without them
+    /// the release is written with zeros and no mark, to be counted the next time
+    /// it is shown against the one below it.
     ///
     /// The folder is re-read first. The Angular app writes to the same folders,
     /// so a name worked out from the last scan may already be taken - and
     /// creating the release folder fails if it exists, rather than writing into
     /// somebody else's.
     /// </remarks>
-    public async Task<ProjectInfo> CreateVersionAsync(string title, string description)
+    public async Task<ProjectInfo> CreateVersionAsync(string title, string description, int? added, int? removed)
     {
         await RefreshAsync();
 
@@ -131,9 +137,10 @@ public sealed class ProjectService(IJSRuntime js) : IAsyncDisposable
             Description = string.IsNullOrWhiteSpace(description) ? null : description,
             VersionCreatedAt = DateTimeOffset.UtcNow,
             VersionNumber = number,
-            NumberOfAddedSymbols = 0,
+            NumberOfAddedSymbols = added ?? 0,
             NumberOfEditedSymbols = 0,
-            NumberOfDeletedSymbols = 0
+            NumberOfDeletedSymbols = removed ?? 0,
+            SymbolCountsVersion = added is null || removed is null ? null : ReleaseCounts.CurrentVersion
         };
 
         NewVersionPlan plan = FolderLayout.PlanNewVersion(name);
@@ -146,6 +153,43 @@ public sealed class ProjectService(IJSRuntime js) : IAsyncDisposable
 
         return await RefreshAsync();
     }
+
+    /// <summary>
+    /// The release whose version-list counts the pair on screen can fill in, or
+    /// null (<see cref="ReleaseCounts.ToRecount"/>).
+    /// </summary>
+    /// <remarks>
+    /// A release whose metadata file is there but cannot be read is skipped: it
+    /// is not overwritten, so counting it would be work for nothing.
+    /// </remarks>
+    public ProjectVersion ReleaseToRecount(string newer, string older)
+    {
+        ProjectVersion release = ReleaseCounts.ToRecount(Versions, newer, older);
+        return release is not null && ReleaseCounts.Rewrite(MetadataJsonOf(release.Name), 0, 0) is not null
+            ? release
+            : null;
+    }
+
+    /// <summary>
+    /// Writes a release's version-list counts into its metadata, leaving every
+    /// other field as it was, and re-reads the folder so the list shows them.
+    /// </summary>
+    public async Task<ProjectInfo> WriteCountsAsync(ProjectVersion release, int added, int removed)
+    {
+        string json = ReleaseCounts.Rewrite(MetadataJsonOf(release.Name), added, removed, release.Number);
+        if (json is null)
+            return Project;
+
+        var files = await ModuleAsync();
+        await files.InvokeVoidAsync("writeText", FolderLayout.ReleaseMetadataPath(release.Name), json);
+
+        return await RefreshAsync();
+    }
+
+    /// <summary>The release's metadata file as last read, or null when it has none.</summary>
+    private string MetadataJsonOf(string releaseName)
+        => releaseFolders.FirstOrDefault(f => string.Equals(f.Name, releaseName, StringComparison.Ordinal))
+                         ?.MetadataJson;
 
     /// <summary>Lists the folder and interprets what is there.</summary>
     private async Task<ProjectInfo> ScanAsync(string projectName)
