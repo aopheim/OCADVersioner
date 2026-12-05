@@ -62,7 +62,7 @@
         <div class="vr mx-1"></div>
         <ChangeOverlayToggle @ref="overlay" MapPair="mapPair"
                              Older="@Comparison.Older" Newer="@Comparison.Newer"
-                             Busy="Busy" Run="Run" />
+                             Busy="Busy" Run="Run" RunWhenIdle="RunWhenIdle" ReportStep="@(step => Report(step, null))" />
 
         @* Progress goes in this row, not on a line of its own: a line that comes
            and goes pushes the maps down and back up each time, under the mouse. *@

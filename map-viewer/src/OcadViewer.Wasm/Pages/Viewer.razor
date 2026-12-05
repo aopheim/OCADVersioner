@@ -42,7 +42,7 @@
                          Older="@KeyFor(Older)" Newer="@KeyFor(Newer)"
                          OlderLabel="@(files[Older] ?? PaneLabel(Older))"
                          Available="Comparing"
-                         Busy="Busy" Run="Run" Large="true" />
+                         Busy="Busy" Run="Run" RunWhenIdle="RunWhenIdle" ReportStep="@(step => Report(step, null))" Large="true" />
 
     @* In the toolbar rather than a line of its own, so a message coming and
        going does not resize the maps under the user's finger. *@

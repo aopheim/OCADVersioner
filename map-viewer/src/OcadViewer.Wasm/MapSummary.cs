@@ -32,4 +32,10 @@ public sealed record MapSummary
 
     /// <summary>The map's projection, or null when it is not georeferenced.</summary>
     public string Georeference { get; init; }
+
+    /// <summary>
+    /// The ids of the background maps this map can be laid on. Null when it has no
+    /// usable georeference, so no background at all.
+    /// </summary>
+    public string[] BackgroundSources { get; init; }
 }

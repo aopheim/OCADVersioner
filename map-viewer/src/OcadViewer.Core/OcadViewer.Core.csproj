@@ -14,6 +14,17 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Map_SkiaStd\Map_SkiaStd.csproj" />
+    <!-- Georeference: turning the map's grid into Web Mercator, for a background map. -->
+    <ProjectReference Include="..\DotSpatial.Projections\DotSpatial.Projections.csproj" />
+    <!-- Reading a version's objects and symbols as OCAD stored them, to tell which
+         symbols changed by the merge tool's rules (ContentComparer). -->
+    <ProjectReference Include="..\OcadViewer.Ocd\OcadViewer.Ocd.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tests count the symbol lists the store keeps (MapStore.SymbolListsHeld),
+         to see them let go with their maps. Tests only. -->
+    <InternalsVisibleTo Include="OcadViewer.Core.Tests" />
   </ItemGroup>
 
   <ItemGroup>
