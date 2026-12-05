@@ -2,7 +2,7 @@
 
 @*
     The list of versions down the left side. Mirrors Angular's ocad-version-list:
-    title, short date, description, and the three symbol counts.
+    title, short date, description, and the added and deleted symbol counts.
 *@
 
 <div class="list-group">
@@ -26,16 +26,11 @@
                 <p class="mb-1 small description" title="@item.Description">@item.Description</p>
             }
 
-            <div class="d-flex justify-content-around small">
-                <span title="@L["#_addedSymbols"]">
-                    <i class="bi bi-plus-square mx-1"></i>@item.Added
-                </span>
-                <span title="@L["#_editedSymbols"]">
-                    <i class="bi bi-pencil mx-1"></i>@item.Edited
-                </span>
-                <span title="@L["#_deletedSymbols"]">
-                    <i class="bi bi-trash mx-1"></i>@item.Deleted
-                </span>
+            @* Like GitHub's added and removed lines: a green plus and a red
+               minus, as the symbol filter colours them, at the row's right. *@
+            <div class="d-flex justify-content-end gap-2 small text-nowrap">
+                <span class="text-success" title="@L["#_addedSymbols"]">+@item.Added</span>
+                <span class="text-danger" title="@L["#_deletedSymbols"]">&minus;@item.Deleted</span>
             </div>
         </button>
     }
@@ -45,7 +40,7 @@
     /// <param name="Number">The release number; 1 for V1. There is no row for the working file.</param>
     public sealed record Item(
         int Number, string Name, string Title, string Description,
-        DateTimeOffset? CreatedAt, int Added, int Edited, int Deleted);
+        DateTimeOffset? CreatedAt, int Added, int Deleted);
 
     [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
 

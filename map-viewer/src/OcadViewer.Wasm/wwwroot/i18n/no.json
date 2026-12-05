@@ -113,7 +113,6 @@
     "#_deletedSymbols": "Slettede symboler",
     "#_diffNotImplemented": "Sammenligning av versjoner symbol for symbol er ikke laget ennå, så denne tabellen er tom. Kartene, endringsvisningen og versjonshåndteringen over fungerer fullt ut.",
     "#_drawingMap": "Tegner {{name}}…",
-    "#_editedSymbols": "Redigerte symboler",
     "#_findingChanges": "Finner endringer…",
     "#_countingSymbolChanges": "Teller endringer per symbol…",
     "#_howManyMaps": "Antall kart",
