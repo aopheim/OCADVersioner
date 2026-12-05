@@ -42,7 +42,7 @@
                 @if (candidates.Count <= 1) {
                     <div class="w-100">
                         <button type="button" class="btn btn-primary w-100"
-                                @onclick="ChooseDirectory" disabled="@(!supported || busy)">
+                                @onclick="ChooseDirectory" disabled="@busy">
                             @L["#_chooseOcadDirectory"]
                         </button>
                     </div>
@@ -67,16 +67,14 @@
                 }
 
                 @* A quiet way out for anyone who only wants to look at a map: the
-                   viewer needs no folder. Without folder access the box under the
-                   error offers it instead, so it is not said twice. *@
-                @if (supported) {
-                    <p class="w-100 m-0 small text-body-secondary text-center">
-                        @L["#_viewerLinkQuestion"]
-                        <a href="viewer" class="d-inline-flex align-items-center gap-1 py-1">
-                            @L["#_viewerLinkText"] <i class="bi bi-arrow-right"></i>
-                        </a>
-                    </p>
-                }
+                   viewer needs no folder, so it is offered in every browser, also
+                   those that cannot open one. *@
+                <p class="w-100 m-0 small text-body-secondary text-center">
+                    @L["#_viewerLinkQuestion"]
+                    <a href="viewer" class="d-inline-flex align-items-center gap-1 py-1">
+                        @L["#_viewerLinkText"] <i class="bi bi-arrow-right"></i>
+                    </a>
+                </p>
             </div>
 
             @foreach (var error in errors) {
@@ -85,21 +83,6 @@
                     <p class="px-3">
                         <a href="about#supportedBrowsers">@L["#_supportedBrowsers"]</a>
                     </p>
-
-                    <div class="alert alert-primary mx-3 d-flex flex-column gap-2">
-                        <div class="d-flex gap-2">
-                            <i class="bi bi-eye fs-5"></i>
-                            <p class="m-0">
-                                <strong>@L["#_viewerFallbackTitle"]</strong>
-                                @L["#_viewerFallbackText"]
-                            </p>
-                        </div>
-                        @* Outlined, not solid: solid blue is the folder button,
-                           the way into versioning, and this leaves for another page. *@
-                        <a href="viewer" class="btn btn-outline-primary bg-body">
-                            @L["#_openViewer"] <i class="bi bi-arrow-right"></i>
-                        </a>
-                    </div>
                 }
             }
         </div>
@@ -152,9 +135,6 @@
         catch {
             supported = false;
         }
-
-        if (!supported)
-            errors.Add((ErrorType.UnsupportedBrowser, () => L["#_errorTypeUnsupportedBrowser"]));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -184,8 +164,17 @@
 
     private async Task ChooseDirectory()
     {
-        busy = true;
         errors.Clear();
+
+        // The dialog looks the same in every browser, and says this browser
+        // cannot open folders only once someone tries to: anyone here just to
+        // look at a map takes the viewer link and never needs to hear it.
+        if (!supported) {
+            errors.Add((ErrorType.UnsupportedBrowser, () => L["#_errorTypeUnsupportedBrowser"]));
+            return;
+        }
+
+        busy = true;
 
         try {
             var project = await Project.OpenAsync();
