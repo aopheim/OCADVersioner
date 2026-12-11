@@ -24,7 +24,7 @@ Requires the .NET 10 SDK and the `wasm-tools` workload (`dotnet workload install
 
 ```bash
 dotnet build map-viewer/MapViewer.slnx -c Release                       # everything
-dotnet run --project map-viewer/src/OcadViewer.Wasm -c Release          # the app, :5001
+dotnet run --project map-viewer/src/OcadVersioner.Wasm -c Release          # the app, :5001
 pwsh map-viewer/tools/sync-purplepen.ps1 -PurplePenPath <path> -Check   # vendor drift
 ```
 
@@ -72,7 +72,7 @@ code fault and is not. Stop the server, build, start it again. The same applies 
 takes about an hour:
 
 ```bash
-dotnet publish map-viewer/src/OcadViewer.Wasm -c Release -p:RunAOTCompilation=false -o <dir>
+dotnet publish map-viewer/src/OcadVersioner.Wasm -c Release -p:RunAOTCompilation=false -o <dir>
 node map-viewer/tools/serve.mjs <dir>/wwwroot 5004
 ```
 
@@ -86,7 +86,7 @@ releases and realistic metadata at
 `C:\Users\adria\AppData\Local\Temp\ocad-testproject`; recreate it from the recipe
 in *Test assets* if the temp directory has been cleared.
 
-**`OcadViewer.RenderCli` does not run on this machine.** A Windows application
+**`OcadVersioner.RenderCli` does not run on this machine.** A Windows application
 control policy blocks the freshly built assemblies (`0x800711C7`). It builds fine
 and the same code runs fine inside WebAssembly. This is why golden-image baselines
 cannot be regenerated here — see Risk 9.
@@ -196,7 +196,7 @@ The fonts have to be **physically under `wwwroot`**. Declaring them as a `Conten
 
 That failure does not look like a missing font. `mmap` on a zero-length MEMFS file yields null `contents` and aborts the entire runtime with `Cannot read properties of null (reading 'length')` — indistinguishable from a fundamental "Skia cannot mmap on WebAssembly" incompatibility. It is not. It is an empty file.
 
-The `StageVendorFonts` target in `OcadViewer.Wasm.csproj` copies the vendored fonts into `wwwroot/fonts` before the static web asset pipeline runs; that folder is generated and git-ignored.
+The `StageVendorFonts` target in `OcadVersioner.Wasm.csproj` copies the vendored fonts into `wwwroot/fonts` before the static web asset pipeline runs; that folder is generated and git-ignored.
 
 ### Verify the right thing
 
@@ -309,17 +309,17 @@ C:\repos\OCADVersioner\
       PurplePen\{Graphics2D,MapModel,Map_SkiaStd,DotSpatial.Projections,fonts}\
     src\
       Graphics2D\  MapModel\  DotSpatial.Projections\  Map_SkiaStd\   # thin csprojs
-      OcadViewer.Core\        # loader, renderer, font pack — no UI, no hosting
-      OcadViewer.RenderCli\   # desktop .ocd -> PNG, for baselines
-      OcadViewer.Wasm\        # THE DELIVERABLE: the Blazor app
+      OcadVersioner.Core\        # loader, renderer, font pack — no UI, no hosting
+      OcadVersioner.RenderCli\   # desktop .ocd -> PNG, for baselines
+      OcadVersioner.Wasm\        # THE DELIVERABLE: the Blazor app
     test\                     # not created yet — see Risk 9
 ```
 
-**`OcadViewer.Wasm` is the product**, and after the parity cleanup it is *only* the
+**`OcadVersioner.Wasm` is the product**, and after the parity cleanup it is *only* the
 product: the Angular app's feature set minus the diff, with nothing left over from
 building it.
 
-**`OcadViewer.TileSpike` is deleted.** Its tile layer, scheduler and coordinate
+**`OcadVersioner.TileSpike` is deleted.** Its tile layer, scheduler and coordinate
 maths live in `wwwroot/js/leafletViewport.js` now, which is what it existed to produce,
 and its `[JSExport]` boundary is `TileInterop.cs`.
 
@@ -470,10 +470,10 @@ Four vendored projects build clean, zero warnings. Every build-integration fix l
 
 ### Stage 1 — Desktop renderer and baselines — **DONE**
 
-`OcadViewer.RenderCli` parses a `.ocd` and writes a PNG:
+`OcadVersioner.RenderCli` parses a `.ocd` and writes a PNG:
 
 ```bash
-dotnet run --project map-viewer/src/OcadViewer.RenderCli -c Release -- <map.ocd> -o out.png -w 2000
+dotnet run --project map-viewer/src/OcadVersioner.RenderCli -c Release -- <map.ocd> -o out.png -w 2000
 ```
 
 Verified across OCAD **6, 9, 11, 12 and 2018**. `marymoor.ocd` renders at full fidelity — hatching, area patterns, dash patterns, point glyphs, curved text-on-path, embedded bitmap logo. Norwegian characters render correctly, which exercises the legacy codepage path.
@@ -492,7 +492,7 @@ Desktop timings at 2000 px, full map extent:
 
 ```bash
 dotnet workload install wasm-tools      # Emscripten 3.1.56, matches SkiaSharp 3.119.4 exactly
-dotnet build map-viewer/src/OcadViewer.Wasm -c Release
+dotnet build map-viewer/src/OcadVersioner.Wasm -c Release
 ```
 
 `Pages/Home.razor` is a smoke test running eight checks through the **vendored** `Skia_GraphicsTarget`, not raw SkiaSharp. All pass: font manager initialises with no system fonts, in-memory filesystem is writable, bundled faces download and register, requested families resolve to the faces we shipped, text measures through `ITextMetrics`, Skia renders offscreen, and overprint blending darkens overlaps correctly.
@@ -571,7 +571,7 @@ Same map, same browser, only the output resolution changed:
 
 #### Blocker: Windows Application Control
 
-`dotnet run --project src/OcadViewer.RenderCli` now fails with
+`dotnet run --project src/OcadVersioner.RenderCli` now fails with
 `0x800711C7 — an application control policy has blocked this file` when loading
 the freshly built `Graphics2D.dll`. This is a machine policy (Smart App Control or
 WDAC), not a code problem: the same assemblies build fine and run fine inside
@@ -586,8 +586,8 @@ maps served over HTTP. They are deliberately **not** committed — `wwwroot/test
 is git-ignored, and anything left there would be included in `dotnet publish`:
 
 ```bash
-mkdir -p map-viewer/src/OcadViewer.Wasm/wwwroot/testmaps
-cp map-viewer/testdata/large_map.ocd map-viewer/src/OcadViewer.Wasm/wwwroot/testmaps/
+mkdir -p map-viewer/src/OcadVersioner.Wasm/wwwroot/testmaps
+cp map-viewer/testdata/large_map.ocd map-viewer/src/OcadVersioner.Wasm/wwwroot/testmaps/
 # rebuild, then in the page console:
 #   fetch('/testmaps/large_map.ocd') -> File -> DataTransfer -> input.files -> dispatch 'change'
 ```
@@ -596,13 +596,13 @@ Delete the folder when finished.
 
 ### Stage 4 — Leaflet tile viewer inside Blazor — **DONE**
 
-Bring the spike's tile layer into `OcadViewer.Wasm` and make it robust.
+Bring the spike's tile layer into `OcadVersioner.Wasm` and make it robust.
 
 - **First, verify `[JSExport]` works inside a Blazor WebAssembly project** with
   `<WasmEnableJSExports>true</WasmEnableJSExports>`, and that a `byte[]` still
   crosses as a typed array rather than base64. Everything else depends on it, and
   it is an hour's work to find out.
-- Port `OcadViewer.TileSpike/wwwroot/app.js` into a proper ES module under the
+- Port `OcadVersioner.TileSpike/wwwroot/app.js` into a proper ES module under the
   Blazor app, with a real API (`createOcadMaps(leftEl, rightEl, opts)`), invoked
   from a `MapViewer.razor` component.
 - Fix the three single-thread traps from *The hard part: one thread*:
@@ -828,8 +828,8 @@ sides have ink it can see the change but not which way, which is `Altered`.
   shows; a contour that tipped a pixel over does not. Redefining a symbol still
   lights up every object using it. `ChangeMask` only says *whether* a pixel
   changed; *how* (appeared, vanished, altered) is still the renderer's answer,
-  passed in from `MapStore`. It lives in `OcadViewer.Core` for now and is
-  expected to move to `OcadViewer.Comparison` with its tests once that project
+  passed in from `MapStore`. It lives in `OcadVersioner.Core` for now and is
+  expected to move to `OcadVersioner.Comparison` with its tests once that project
   is in develop, leaving `MapStore` to draw the two renders.
 - **One pass per comparison**, at 4 px per paper millimetre, capped at 4096 on
   the long edge. Resolution is nearly free (the same area at 128/256/512 px took
@@ -918,7 +918,7 @@ would put bad Norwegian into a file the Angular app also reads.
 
 ### Parity cleanup — **DONE**
 
-`OcadViewer.Wasm` is meant to be the Angular app's stand-in: its features, minus
+`OcadVersioner.Wasm` is meant to be the Angular app's stand-in: its features, minus
 the diff, and nothing else. Everything built along the way to prove something, and
 then kept out of habit, is gone.
 
@@ -926,7 +926,7 @@ Removed, with what each was for:
 
 | Removed | Was for | Why it went |
 |---|---|---|
-| `OcadViewer.TileSpike` | proving `[JSExport]` marshals `byte[]` as a typed array | proven; the code it produced is in `leafletViewport.js` |
+| `OcadVersioner.TileSpike` | proving `[JSExport]` marshals `byte[]` as a typed array | proven; the code it produced is in `leafletViewport.js` |
 | `Pages/Smoke.razor` | nine Skia/font/blending checks | not an Angular feature, and the only thing needing `SkiaSharp.Views.Blazor` |
 | `SkiaSharp.Views.Blazor` | the smoke page's `SKCanvasView` | tiles render offscreen and go through `putImageData`; no Blazor canvas is involved |
 | `FontPack.Diagnose` | the smoke page's font checks | its only caller |
@@ -996,12 +996,12 @@ what the shape is now, and what enforces it.
 nothing:
 
 ```
-Graphics2D ← MapModel ← Map_SkiaStd ← OcadViewer.Core ← RenderCli
+Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
                                            ↑
-                   OcadViewer.Versioning ← OcadViewer.Wasm ← ArchitectureTests
+                   OcadVersioner.Versioning ← OcadVersioner.Wasm ← ArchitectureTests
 ```
 
-`OcadViewer.Versioning` is new. It holds what a release is called, what its
+`OcadVersioner.Versioning` is new. It holds what a release is called, what its
 metadata looks like on disk and which version compares against which — rules that
 are a contract with the Angular app, and that previously lived in a Razor page, a
 service that needed a browser, and a JavaScript module, in two languages. Having
@@ -1034,7 +1034,7 @@ JavaScript, marshalled into .NET, handed back out to JavaScript and marshalled i
 again — for data the page never looked at. The workspace reads and parses them
 without C# ever seeing them.
 
-**What the tests enforce** (`tests/OcadViewer.ArchitectureTests`, 58 of them):
+**What the tests enforce** (`tests/OcadVersioner.ArchitectureTests`, 58 of them):
 
 - the allowed project-reference table, that the graph is acyclic, that the domain
   project depends on nothing, that only the browser host references browser
@@ -1097,7 +1097,7 @@ jobs:
             ~/.nuget/packages
           key: wasm-${{ hashFiles('map-viewer/Directory.Packages.props') }}
       - run: dotnet workload install wasm-tools
-      - run: dotnet publish map-viewer/src/OcadViewer.Wasm -c Release -o publish
+      - run: dotnet publish map-viewer/src/OcadVersioner.Wasm -c Release -o publish
       - name: Inject the telemetry key          # without this the app is silent
         run: |
           jq --arg k "${{ secrets.APPINSIGHTSINSTRUMENTATIONKEY_PROD }}" \

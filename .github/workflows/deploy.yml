@@ -61,7 +61,7 @@ jobs:
             # AOT is on for publish: it makes parsing a map about 16x faster and
             # tiles 4-5x faster, and costs most of this job's running time.
             - name: Publish
-              run: dotnet publish map-viewer/src/OcadViewer.Wasm -c Release -o publish
+              run: dotnet publish map-viewer/src/OcadVersioner.Wasm -c Release -o publish
 
             # appsettings.json ships with an empty connection string so local
             # builds report nothing and fetch no SDK. Without this step the
