@@ -7,7 +7,7 @@
             "runtimeArgs": [
                 "run",
                 "--project",
-                "map-viewer/src/OcadViewer.Wasm/OcadViewer.Wasm.csproj",
+                "map-viewer/src/OcadVersioner.Web/OcadVersioner.Web.csproj",
                 "-c",
                 "Release",
                 "--no-build",

@@ -1,0 +1,147 @@
+@using OcadVersioner.Core
+@inherits LocalisedComponent
+
+@*
+    Chooses the symbols the change overlay is narrowed to - "have any contours
+    been edited?" - with what changed per symbol on each line.
+
+    Draws and reports only. What to list and what a category button does is
+    SymbolList's, and when the overlay is rebuilt for a new choice SymbolChoice's,
+    both in Core, where they are tested. The menu
+    stays open while choosing (auto-close outside), since picking symbols is
+    several clicks.
+*@
+
+<div class="dropdown d-inline-block">
+    <button type="button"
+            class="btn text-nowrap dropdown-toggle @(Large ? "" : "btn-sm") @(Selected.Count > 0 ? "btn-primary" : "btn-outline-secondary")"
+            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+            disabled="@Disabled" title="@L["#_symbolFilterTitle"]"
+            @onclick="OnOpening">
+        <i class="bi @(Selected.Count > 0 ? "bi-funnel-fill" : "bi-funnel")"></i>
+        @if (Selected.Count > 0) {
+            <span class="ms-1">@Selected.Count</span>
+        }
+        else if (Large) {
+            <span class="ms-1">@L["#_symbolFilter"]</span>
+        }
+    </button>
+
+    <div class="dropdown-menu p-2 symbol-filter">
+        <input type="search" class="form-control form-control-sm mb-2"
+               placeholder="@L["#_searchSymbols"]" aria-label="@L["#_searchSymbols"]"
+               @bind="query" @bind:event="oninput" />
+
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="symbol-filter-changed-only"
+                       @bind="changedOnly" />
+                <label class="form-check-label small" for="symbol-filter-changed-only">@L["#_changedOnly"]</label>
+            </div>
+            <button type="button" class="btn btn-link btn-sm p-0" disabled="@(Selected.Count == 0)"
+                    @onclick="() => Choose(new HashSet<int>())">
+                @L["#_clearSymbols"]
+            </button>
+        </div>
+
+        @if (Loading) {
+            <div class="text-center py-3">
+                <span class="spinner-border spinner-border-sm" role="status"></span>
+            </div>
+        }
+        else if (Symbols is null) {
+            <div class="small text-muted">@L["#_symbolsUnreadable"]</div>
+        }
+        else {
+            <div class="d-flex flex-wrap gap-1 mb-2">
+                @foreach (SymbolCategory category in SymbolList.Categories(Symbols)) {
+                    bool? chosen = SymbolList.IsChosen(Symbols, Selected, category.Number);
+                    <button type="button"
+                            class="btn btn-sm @(chosen == true ? "btn-primary" : chosen is null ? "btn-outline-primary" : "btn-outline-secondary")"
+                            aria-pressed="@(chosen == true ? "true" : "false")"
+                            @onclick="() => Choose(SymbolList.ToggleCategory(Symbols, Selected, category.Number))">
+                        @CategoryName(category.Number)
+                        @if (category.Changed > 0) {
+                            <span class="badge text-bg-warning ms-1">@category.Changed</span>
+                        }
+                    </button>
+                }
+            </div>
+
+            <div class="symbol-filter-list">
+                @{ IReadOnlyList<SymbolChange> visible = SymbolList.Visible(Symbols, query, changedOnly, Selected); }
+                @if (visible.Count == 0) {
+                    <div class="small text-muted py-2">@L["#_noSymbolsMatch"]</div>
+                }
+                @foreach (SymbolChange symbol in visible) {
+                    string id = $"symbol-filter-{symbol.Number}";
+                    <div class="form-check d-flex align-items-baseline gap-2 py-1 mb-0">
+                        <input class="form-check-input flex-shrink-0" type="checkbox" id="@id"
+                               checked="@Selected.Contains(symbol.Number)"
+                               @onchange="e => Toggle(symbol.Number, (bool)e.Value!)" />
+                        <label class="form-check-label small flex-grow-1 text-truncate" for="@id" title="@symbol.Name">
+                            <span class="font-monospace">@SymbolList.Display(symbol.Number)</span>
+                            @symbol.Name
+                        </label>
+                        @if (symbol.Added > 0 || symbol.Removed > 0) {
+                            <span class="small text-nowrap"
+                                  title="@L.Format("#_objectsAddedRemoved", ("added", symbol.Added.ToString()), ("removed", symbol.Removed.ToString()))">
+                                @if (symbol.Added > 0) { <span class="text-success">+@symbol.Added</span> }
+                                @if (symbol.Removed > 0) { <span class="text-danger ms-1">&minus;@symbol.Removed</span> }
+                            </span>
+                        }
+                        @if (symbol.DefinitionChanged) {
+                            <i class="bi bi-pencil small text-warning" title="@L["#_symbolEdited"]"></i>
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (Selected.Count == 0) {
+                <div class="small text-muted mt-2">@L["#_allChangesShown"]</div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Every symbol of the two versions with what changed, or null if they cannot be read.</summary>
+    [Parameter] public IReadOnlyList<SymbolChange> Symbols { get; set; }
+
+    /// <summary>The list is being worked out.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>The chosen symbol numbers times 1000; empty means the whole map.</summary>
+    [Parameter, EditorRequired] public IReadOnlySet<int> Selected { get; set; }
+
+    /// <summary>Told the whole new selection after each click.</summary>
+    [Parameter] public EventCallback<IReadOnlySet<int>> SelectedChanged { get; set; }
+
+    /// <summary>The menu is opening: the time to work out the list for the current pair.</summary>
+    [Parameter] public EventCallback OnOpening { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>A full-size button with a label, for touch screens.</summary>
+    [Parameter] public bool Large { get; set; }
+
+    private string query = "";
+
+    /// <summary>On by default: the question is usually "what changed?", not "what is there?".</summary>
+    private bool changedOnly = true;
+
+    private Task Toggle(int number, bool on)
+    {
+        HashSet<int> next = [.. Selected];
+        if (on) next.Add(number); else next.Remove(number);
+        return Choose(next);
+    }
+
+    private Task Choose(IReadOnlySet<int> next) => SelectedChanged.InvokeAsync(next);
+
+    private string CategoryName(int category) => category switch {
+        SymbolList.Other => L["#_symbolCategoryOther"],
+        >= 1 and <= 7 => L[$"#_symbolCategory{category}"],
+        _ => L.Format("#_symbolCategoryNumbered", ("number", category.ToString()))
+    };
+}

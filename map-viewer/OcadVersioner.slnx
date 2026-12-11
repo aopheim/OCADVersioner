@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DotSpatial.Projections/DotSpatial.Projections.csproj" />
+    <Project Path="src/Graphics2D/Graphics2D.csproj" />
+    <Project Path="src/MapModel/MapModel.csproj" />
+    <Project Path="src/Map_SkiaStd/Map_SkiaStd.csproj" />
+    <Project Path="src/OcadVersioner.Core/OcadVersioner.Core.csproj" />
+    <Project Path="src/OcadVersioner.Merge/OcadVersioner.Merge.csproj" />
+    <Project Path="src/OcadVersioner.Ocd/OcadVersioner.Ocd.csproj" />
+    <Project Path="src/OcadVersioner.RenderCli/OcadVersioner.RenderCli.csproj" />
+    <Project Path="src/OcadVersioner.Versioning/OcadVersioner.Versioning.csproj" />
+    <Project Path="src/OcadVersioner.Web/OcadVersioner.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OcadVersioner.ArchitectureTests/OcadVersioner.ArchitectureTests.csproj" />
+    <Project Path="tests/OcadVersioner.Core.Tests/OcadVersioner.Core.Tests.csproj" />
+    <Project Path="tests/OcadVersioner.Merge.Tests/OcadVersioner.Merge.Tests.csproj" />
+    <Project Path="tests/OcadVersioner.Ocd.Tests/OcadVersioner.Ocd.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -67,13 +67,13 @@ Still not covered by a fixture: symbol graphics changes, background-map strings,
 ## Architecture
 
 ```
-Graphics2D ← MapModel ← Map_SkiaStd ← OcadViewer.Core ← RenderCli
+Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
                                             ↑
-                    OcadViewer.Versioning ← OcadViewer.Wasm
-OcadViewer.Ocd ←    OcadViewer.Merge      ←┘
+                    OcadVersioner.Versioning ← OcadVersioner.Web
+OcadVersioner.Ocd ←    OcadVersioner.Merge      ←┘
 ```
 
-**`OcadViewer.Ocd`** — reads and edits OCAD files at the byte level, depends on nothing
+**`OcadVersioner.Ocd`** — reads and edits OCAD files at the byte level, depends on nothing
 (enforced by `ProjectDependencyTests`).
 
 - Public: `OcadFile` (objects, symbols, strings, version, scale), `OcadObject`,
@@ -81,9 +81,9 @@ OcadViewer.Ocd ←    OcadViewer.Merge      ←┘
   `ObjectFields` / `SymbolFields`), `OcadEditor` (replace / add / delete on a copy,
   byte-faithfully), and the small value types. `PublicSurfaceTests` pins that list.
 - Internal: `FileLayout` (the one place that knows byte offsets per version),
-  `IndexChain`, raw records, Delphi dates. Only `OcadViewer.Ocd.Tests` sees them.
+  `IndexChain`, raw records, Delphi dates. Only `OcadVersioner.Ocd.Tests` sees them.
 
-**`OcadViewer.Merge`** — pure, depends only on `OcadViewer.Ocd`.
+**`OcadVersioner.Merge`** — pure, depends only on `OcadVersioner.Ocd`.
 
 - `Matching/` — `ObjectMatcher` (identity) and `ContentComparer` (what "changed" means).
 - `Analysis/` — `ThreeWay` (the 3-way rule, once for every kind of item),
@@ -94,10 +94,10 @@ OcadViewer.Ocd ←    OcadViewer.Merge      ←┘
   to `OcadEditor` calls, fresh creation dates for "keep both"); `MergeWriter`
   composes them.
 
-**`OcadViewer.Merge.Tests`** — NUnit against `tests/TestData/merge/`: the README's
+**`OcadVersioner.Merge.Tests`** — NUnit against `tests/TestData/merge/`: the README's
 table row by row, and merge(base, base, base) == base byte for byte.
 
-**`OcadViewer.Wasm`** — `/merge` page and its components; the merged result is
+**`OcadVersioner.Web`** — `/merge` page and its components; the merged result is
 rendered by handing the spliced bytes to the existing renderer.
 
 ### Testing on the development machine
