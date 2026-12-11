@@ -10,8 +10,8 @@ The app is a Blazor WebAssembly application in [`map-viewer/`](map-viewer). Buil
 ```bash
 cd map-viewer
 dotnet workload install wasm-tools
-dotnet build MapViewer.slnx -c Release
-dotnet test MapViewer.slnx -c Release --no-build
+dotnet build OcadVersioner.slnx -c Release
+dotnet test OcadVersioner.slnx -c Release --no-build
 ```
 
 [`map-viewer/PLAN.md`](map-viewer/PLAN.md) describes how it is put together. The maps are parsed and rendered with code from [Purple Pen](https://github.com/petergolde/PurplePen); see [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

@@ -37,7 +37,7 @@ recipient's ability to relink the application against a modified version of the
 library as LGPL 2.1 §6 requires.
 
 To rebuild it: install the .NET 10 SDK, then run
-`dotnet build map-viewer/MapViewer.slnx -c Release`.
+`dotnet build map-viewer/OcadVersioner.slnx -c Release`.
 
 ## SkiaSharp and HarfBuzzSharp
 

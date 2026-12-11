@@ -23,7 +23,7 @@
 Requires the .NET 10 SDK and the `wasm-tools` workload (`dotnet workload install wasm-tools`).
 
 ```bash
-dotnet build map-viewer/MapViewer.slnx -c Release                       # everything
+dotnet build map-viewer/OcadVersioner.slnx -c Release                       # everything
 dotnet run --project map-viewer/src/OcadVersioner.Wasm -c Release          # the app, :5001
 pwsh map-viewer/tools/sync-purplepen.ps1 -PurplePenPath <path> -Check   # vendor drift
 ```
@@ -296,7 +296,7 @@ Cost is ~600 KB Brotli. Vendor it. Its coupling is narrow — only `internal cla
 C:\repos\OCADVersioner\
   THIRD-PARTY-NOTICES.md                # served by the app, not just committed
   map-viewer\                           # .NET root
-    MapViewer.slnx
+    OcadVersioner.slnx
     Directory.Build.props
     Directory.Packages.props            # CPM: versions + audit suppressions
     PLAN.md
@@ -463,7 +463,7 @@ already does the fallback OCAD templates need. Zero new code.
 `tools/sync-purplepen.ps1` copies 181 files (4.2 MB) from a PurplePen working copy into `vendor/PurplePen/`, then rewrites `vendor/UPSTREAM.md` with the commit SHA and a SHA-256 manifest. `-Check` re-verifies and exits non-zero on drift; wire it into CI.
 
 ```bash
-dotnet build map-viewer/MapViewer.slnx -c Release
+dotnet build map-viewer/OcadVersioner.slnx -c Release
 ```
 
 Four vendored projects build clean, zero warnings. Every build-integration fix listed above was needed except one: `System.Drawing.Drawing2D` resolves fine, including for `browser-wasm`, so the two dead `using` lines stay untouched and `vendor/` is byte-identical to upstream.

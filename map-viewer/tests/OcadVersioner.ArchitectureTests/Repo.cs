@@ -28,12 +28,12 @@ internal static class Repo
         DirectoryInfo directory = new(AppContext.BaseDirectory);
 
         while (directory is not null
-               && !File.Exists(Path.Combine(directory.FullName, "MapViewer.slnx")))
+               && !File.Exists(Path.Combine(directory.FullName, "OcadVersioner.slnx")))
             directory = directory.Parent;
 
         return directory
             ?? throw new DirectoryNotFoundException(
-                $"No MapViewer.slnx above {AppContext.BaseDirectory}; these tests need the source tree.");
+                $"No OcadVersioner.slnx above {AppContext.BaseDirectory}; these tests need the source tree.");
     }
 
     /// <summary>

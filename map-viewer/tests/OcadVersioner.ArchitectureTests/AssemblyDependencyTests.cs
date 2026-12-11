@@ -154,7 +154,7 @@ public sealed class AssemblyDependencyTests
             .OrderByDescending(File.GetLastWriteTimeUtc)];
 
         if (candidates.Length == 0)
-            Assert.Fail($"{assemblyName}.dll has not been built. Run `dotnet build` on MapViewer.slnx first.");
+            Assert.Fail($"{assemblyName}.dll has not been built. Run `dotnet build` on OcadVersioner.slnx first.");
 
         return candidates[0];
     }
