@@ -89,7 +89,7 @@ public sealed class AssemblyDependencyTests
     /// </remarks>
     [TestCase("OcadVersioner.Core")]
     [TestCase("OcadVersioner.RenderCli")]
-    [TestCase("OcadVersioner.Wasm")]
+    [TestCase("OcadVersioner.Web")]
     [TestCase("OcadVersioner.Merge")]
     [TestCase("OcadVersioner.Ocd")]
     [TestCase("OcadVersioner.Versioning")]

@@ -21,7 +21,7 @@ internal static class Repo
 
     /// <summary>The app's JavaScript, which is a first-class part of the architecture here.</summary>
     public static string Scripts =>
-        Path.Combine(Src, "OcadVersioner.Wasm", "wwwroot", "js");
+        Path.Combine(Src, "OcadVersioner.Web", "wwwroot", "js");
 
     private static DirectoryInfo Find()
     {

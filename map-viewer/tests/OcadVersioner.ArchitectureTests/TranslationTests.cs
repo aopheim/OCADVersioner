@@ -12,7 +12,7 @@ namespace OcadVersioner.ArchitectureTests;
 public sealed class TranslationTests
 {
     private static string BlazorFolder
-        => Path.Combine(Repo.Src, "OcadVersioner.Wasm", "wwwroot", "i18n");
+        => Path.Combine(Repo.Src, "OcadVersioner.Web", "wwwroot", "i18n");
 
     [Test]
     public void BothLanguagesHaveTheSameKeys()

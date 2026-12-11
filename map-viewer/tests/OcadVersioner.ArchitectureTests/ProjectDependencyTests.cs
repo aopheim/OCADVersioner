@@ -15,7 +15,7 @@ namespace OcadVersioner.ArchitectureTests;
 /// <code>
 ///   Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
 ///                                          │   ↑
-///                      OcadVersioner.Versioning ← OcadVersioner.Wasm
+///                      OcadVersioner.Versioning ← OcadVersioner.Web
 ///                                          ↓
 ///   OcadVersioner.Ocd ←───────────────────────┘
 ///         ↑
@@ -49,7 +49,7 @@ public sealed class ProjectDependencyTests
         ["OcadVersioner.Ocd"] = [],
         ["OcadVersioner.Merge"] = ["OcadVersioner.Ocd"],
         ["OcadVersioner.RenderCli"] = ["OcadVersioner.Core"],
-        ["OcadVersioner.Wasm"] = ["OcadVersioner.Core", "OcadVersioner.Versioning"],
+        ["OcadVersioner.Web"] = ["OcadVersioner.Core", "OcadVersioner.Versioning"],
         ["OcadVersioner.ArchitectureTests"] = ["OcadVersioner.Versioning"],
         ["OcadVersioner.Core.Tests"] = ["OcadVersioner.Core"],
         ["OcadVersioner.Merge.Tests"] = ["OcadVersioner.Merge", "OcadVersioner.Ocd"],
@@ -162,7 +162,7 @@ public sealed class ProjectDependencyTests
         List<string> violations = [];
 
         foreach (Project project in projects) {
-            if (project.Name == "OcadVersioner.Wasm")
+            if (project.Name == "OcadVersioner.Web")
                 continue;
 
             foreach (string package in project.PackageReferences) {

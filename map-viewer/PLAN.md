@@ -24,7 +24,7 @@ Requires the .NET 10 SDK and the `wasm-tools` workload (`dotnet workload install
 
 ```bash
 dotnet build map-viewer/OcadVersioner.slnx -c Release                       # everything
-dotnet run --project map-viewer/src/OcadVersioner.Wasm -c Release          # the app, :5001
+dotnet run --project map-viewer/src/OcadVersioner.Web -c Release          # the app, :5001
 pwsh map-viewer/tools/sync-purplepen.ps1 -PurplePenPath <path> -Check   # vendor drift
 ```
 
@@ -72,7 +72,7 @@ code fault and is not. Stop the server, build, start it again. The same applies 
 takes about an hour:
 
 ```bash
-dotnet publish map-viewer/src/OcadVersioner.Wasm -c Release -p:RunAOTCompilation=false -o <dir>
+dotnet publish map-viewer/src/OcadVersioner.Web -c Release -p:RunAOTCompilation=false -o <dir>
 node map-viewer/tools/serve.mjs <dir>/wwwroot 5004
 ```
 
@@ -196,7 +196,7 @@ The fonts have to be **physically under `wwwroot`**. Declaring them as a `Conten
 
 That failure does not look like a missing font. `mmap` on a zero-length MEMFS file yields null `contents` and aborts the entire runtime with `Cannot read properties of null (reading 'length')` — indistinguishable from a fundamental "Skia cannot mmap on WebAssembly" incompatibility. It is not. It is an empty file.
 
-The `StageVendorFonts` target in `OcadVersioner.Wasm.csproj` copies the vendored fonts into `wwwroot/fonts` before the static web asset pipeline runs; that folder is generated and git-ignored.
+The `StageVendorFonts` target in `OcadVersioner.Web.csproj` copies the vendored fonts into `wwwroot/fonts` before the static web asset pipeline runs; that folder is generated and git-ignored.
 
 ### Verify the right thing
 
@@ -311,11 +311,11 @@ C:\repos\OCADVersioner\
       Graphics2D\  MapModel\  DotSpatial.Projections\  Map_SkiaStd\   # thin csprojs
       OcadVersioner.Core\        # loader, renderer, font pack — no UI, no hosting
       OcadVersioner.RenderCli\   # desktop .ocd -> PNG, for baselines
-      OcadVersioner.Wasm\        # THE DELIVERABLE: the Blazor app
+      OcadVersioner.Web\        # THE DELIVERABLE: the Blazor app
     test\                     # not created yet — see Risk 9
 ```
 
-**`OcadVersioner.Wasm` is the product**, and after the parity cleanup it is *only* the
+**`OcadVersioner.Web` is the product**, and after the parity cleanup it is *only* the
 product: the Angular app's feature set minus the diff, with nothing left over from
 building it.
 
@@ -492,7 +492,7 @@ Desktop timings at 2000 px, full map extent:
 
 ```bash
 dotnet workload install wasm-tools      # Emscripten 3.1.56, matches SkiaSharp 3.119.4 exactly
-dotnet build map-viewer/src/OcadVersioner.Wasm -c Release
+dotnet build map-viewer/src/OcadVersioner.Web -c Release
 ```
 
 `Pages/Home.razor` is a smoke test running eight checks through the **vendored** `Skia_GraphicsTarget`, not raw SkiaSharp. All pass: font manager initialises with no system fonts, in-memory filesystem is writable, bundled faces download and register, requested families resolve to the faces we shipped, text measures through `ITextMetrics`, Skia renders offscreen, and overprint blending darkens overlaps correctly.
@@ -586,8 +586,8 @@ maps served over HTTP. They are deliberately **not** committed — `wwwroot/test
 is git-ignored, and anything left there would be included in `dotnet publish`:
 
 ```bash
-mkdir -p map-viewer/src/OcadVersioner.Wasm/wwwroot/testmaps
-cp map-viewer/testdata/large_map.ocd map-viewer/src/OcadVersioner.Wasm/wwwroot/testmaps/
+mkdir -p map-viewer/src/OcadVersioner.Web/wwwroot/testmaps
+cp map-viewer/testdata/large_map.ocd map-viewer/src/OcadVersioner.Web/wwwroot/testmaps/
 # rebuild, then in the page console:
 #   fetch('/testmaps/large_map.ocd') -> File -> DataTransfer -> input.files -> dispatch 'change'
 ```
@@ -596,7 +596,7 @@ Delete the folder when finished.
 
 ### Stage 4 — Leaflet tile viewer inside Blazor — **DONE**
 
-Bring the spike's tile layer into `OcadVersioner.Wasm` and make it robust.
+Bring the spike's tile layer into `OcadVersioner.Web` and make it robust.
 
 - **First, verify `[JSExport]` works inside a Blazor WebAssembly project** with
   `<WasmEnableJSExports>true</WasmEnableJSExports>`, and that a `byte[]` still
@@ -918,7 +918,7 @@ would put bad Norwegian into a file the Angular app also reads.
 
 ### Parity cleanup — **DONE**
 
-`OcadVersioner.Wasm` is meant to be the Angular app's stand-in: its features, minus
+`OcadVersioner.Web` is meant to be the Angular app's stand-in: its features, minus
 the diff, and nothing else. Everything built along the way to prove something, and
 then kept out of habit, is gone.
 
@@ -998,7 +998,7 @@ nothing:
 ```
 Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
                                            ↑
-                   OcadVersioner.Versioning ← OcadVersioner.Wasm ← ArchitectureTests
+                   OcadVersioner.Versioning ← OcadVersioner.Web ← ArchitectureTests
 ```
 
 `OcadVersioner.Versioning` is new. It holds what a release is called, what its
@@ -1097,7 +1097,7 @@ jobs:
             ~/.nuget/packages
           key: wasm-${{ hashFiles('map-viewer/Directory.Packages.props') }}
       - run: dotnet workload install wasm-tools
-      - run: dotnet publish map-viewer/src/OcadVersioner.Wasm -c Release -o publish
+      - run: dotnet publish map-viewer/src/OcadVersioner.Web -c Release -o publish
       - name: Inject the telemetry key          # without this the app is silent
         run: |
           jq --arg k "${{ secrets.APPINSIGHTSINSTRUMENTATIONKEY_PROD }}" \

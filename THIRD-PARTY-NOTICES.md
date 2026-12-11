@@ -68,7 +68,7 @@ rendering engine.
 ## Leaflet
 
 Copyright © 2010–2023 Volodymyr Agafonkin. Licensed under **BSD 2-Clause**
-(`map-viewer/src/OcadVersioner.Wasm/wwwroot/lib/leaflet/LICENSE-leaflet.txt`).
+(`map-viewer/src/OcadVersioner.Web/wwwroot/lib/leaflet/LICENSE-leaflet.txt`).
 
 Provides the map viewport: pan, zoom, and the tile grid that the renderer draws
 into.
@@ -77,7 +77,7 @@ into.
 
 Copyright © 2013–2017 Bjørn Sandvik / Jan Pieter Waagmeester. Licensed under
 **BSD 3-Clause**
-(`map-viewer/src/OcadVersioner.Wasm/wwwroot/lib/leaflet/LICENSE-leaflet.sync.txt`).
+(`map-viewer/src/OcadVersioner.Web/wwwroot/lib/leaflet/LICENSE-leaflet.sync.txt`).
 
 Keeps the two side-by-side maps in step.
 
@@ -85,17 +85,17 @@ Keeps the two side-by-side maps in step.
 
 Copyright © 2011–2024 The Bootstrap Authors. Licensed under the **MIT** licence
 (<https://github.com/twbs/bootstrap/blob/main/LICENSE>; the notice is kept in the
-header of each file under `map-viewer/src/OcadVersioner.Wasm/wwwroot/lib/bootstrap/dist/`).
+header of each file under `map-viewer/src/OcadVersioner.Web/wwwroot/lib/bootstrap/dist/`).
 
 ## Bootstrap Icons
 
 Copyright © 2019–2024 The Bootstrap Authors. Licensed under the **MIT** licence
-(`map-viewer/src/OcadVersioner.Wasm/wwwroot/lib/bootstrap-icons/LICENSE-bootstrap-icons.txt`).
+(`map-viewer/src/OcadVersioner.Web/wwwroot/lib/bootstrap-icons/LICENSE-bootstrap-icons.txt`).
 
 ## Application Insights JavaScript SDK
 
 Copyright © Microsoft Corporation. Licensed under the **MIT** licence
-(`map-viewer/src/OcadVersioner.Wasm/wwwroot/lib/appinsights/LICENSE-applicationinsights.txt`).
+(`map-viewer/src/OcadVersioner.Web/wwwroot/lib/appinsights/LICENSE-applicationinsights.txt`).
 
 Vendored rather than loaded from a CDN, and only fetched at all when a
 monitoring key is configured, so a local build makes no third-party requests.

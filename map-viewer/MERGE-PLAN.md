@@ -69,7 +69,7 @@ Still not covered by a fixture: symbol graphics changes, background-map strings,
 ```
 Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
                                             ↑
-                    OcadVersioner.Versioning ← OcadVersioner.Wasm
+                    OcadVersioner.Versioning ← OcadVersioner.Web
 OcadVersioner.Ocd ←    OcadVersioner.Merge      ←┘
 ```
 
@@ -97,7 +97,7 @@ OcadVersioner.Ocd ←    OcadVersioner.Merge      ←┘
 **`OcadVersioner.Merge.Tests`** — NUnit against `tests/TestData/merge/`: the README's
 table row by row, and merge(base, base, base) == base byte for byte.
 
-**`OcadVersioner.Wasm`** — `/merge` page and its components; the merged result is
+**`OcadVersioner.Web`** — `/merge` page and its components; the merged result is
 rendered by handing the spliced bytes to the existing renderer.
 
 ### Testing on the development machine

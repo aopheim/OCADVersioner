@@ -9,7 +9,7 @@
     <Project Path="src/OcadVersioner.Ocd/OcadVersioner.Ocd.csproj" />
     <Project Path="src/OcadVersioner.RenderCli/OcadVersioner.RenderCli.csproj" />
     <Project Path="src/OcadVersioner.Versioning/OcadVersioner.Versioning.csproj" />
-    <Project Path="src/OcadVersioner.Wasm/OcadVersioner.Wasm.csproj" />
+    <Project Path="src/OcadVersioner.Web/OcadVersioner.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OcadVersioner.ArchitectureTests/OcadVersioner.ArchitectureTests.csproj" />
