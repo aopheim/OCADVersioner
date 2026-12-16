@@ -67,7 +67,7 @@ Still not covered by a fixture: symbol graphics changes, background-map strings,
 ## Architecture
 
 ```
-Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
+Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core
                                             ↑
                     OcadVersioner.Versioning ← OcadVersioner.Web
 OcadVersioner.Ocd ←    OcadVersioner.Merge      ←┘

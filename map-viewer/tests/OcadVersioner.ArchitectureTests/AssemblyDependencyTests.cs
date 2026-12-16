@@ -88,7 +88,6 @@ public sealed class AssemblyDependencyTests
     /// <c>using static</c> can hide a call.
     /// </remarks>
     [TestCase("OcadVersioner.Core")]
-    [TestCase("OcadVersioner.RenderCli")]
     [TestCase("OcadVersioner.Web")]
     [TestCase("OcadVersioner.Merge")]
     [TestCase("OcadVersioner.Ocd")]

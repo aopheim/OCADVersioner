@@ -13,7 +13,7 @@ namespace OcadVersioner.ArchitectureTests;
 /// nothing:
 ///
 /// <code>
-///   Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
+///   Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core
 ///                                          │   ↑
 ///                      OcadVersioner.Versioning ← OcadVersioner.Web
 ///                                          ↓
@@ -48,7 +48,6 @@ public sealed class ProjectDependencyTests
         ["OcadVersioner.Versioning"] = [],
         ["OcadVersioner.Ocd"] = [],
         ["OcadVersioner.Merge"] = ["OcadVersioner.Ocd"],
-        ["OcadVersioner.RenderCli"] = ["OcadVersioner.Core"],
         ["OcadVersioner.Web"] = ["OcadVersioner.Core", "OcadVersioner.Versioning"],
         ["OcadVersioner.ArchitectureTests"] = ["OcadVersioner.Versioning"],
         ["OcadVersioner.Core.Tests"] = ["OcadVersioner.Core"],
@@ -172,8 +171,8 @@ public sealed class ProjectDependencyTests
         }
 
         Assert.That(violations, Is.Empty,
-            "Hosting and UI packages belong to the host. OcadVersioner.Core in particular has to go "
-            + "on serving the console harness, which is the only thing proving it is host-agnostic.");
+            "Hosting and UI packages belong to the host. OcadVersioner.Core in particular has to stay "
+            + "host-agnostic, so that its tests can run without a browser.");
     }
 
     [Test]

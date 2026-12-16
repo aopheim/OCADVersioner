@@ -120,7 +120,7 @@ namespace OcadVersioner.Core
     /// map that has gone longest without being touched.</para>
     ///
     /// <para>Not thread safe, and does not need to be: WebAssembly runs this on one
-    /// thread. The console harness uses it from one thread too.</para>
+    /// thread.</para>
     /// </remarks>
     public sealed class MapStore : IDisposable
     {

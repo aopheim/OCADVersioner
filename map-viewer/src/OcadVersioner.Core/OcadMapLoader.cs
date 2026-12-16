@@ -77,12 +77,5 @@ namespace OcadVersioner.Core
 
             return new OcadMapLoadResult(map, format, bounds, stopwatch.Elapsed);
         }
-
-        /// <summary>Parses the map file at <paramref name="path"/>.</summary>
-        public static OcadMapLoadResult LoadFromFile(string path)
-        {
-            ArgumentException.ThrowIfNullOrEmpty(path);
-            return Load(File.ReadAllBytes(path), path);
-        }
     }
 }
