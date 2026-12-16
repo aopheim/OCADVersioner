@@ -180,6 +180,17 @@ public static partial class TileInterop
     internal static bool HasSymbolChanges(int store, string olderKey, string newerKey)
         => StoreFor(store).HasSymbolChanges(olderKey, newerKey);
 
+    /// <summary>
+    /// The file's own properties in two versions, as JSON
+    /// <c>[{id, group, older, newer, changed, notes}]</c>; <c>null</c> when either
+    /// is not held or cannot be read object by object (<see cref="MapStore.FileProperties"/>).
+    /// </summary>
+    [JSExport]
+    internal static string FileProperties(int store, string olderKey, string newerKey)
+        => JsonSerializer.Serialize(
+            StoreFor(store).FileProperties(olderKey, newerKey)?.ToArray(),
+            TileInteropJson.Default.FilePropertyArray);
+
     /// <summary>The background maps on offer, in menu order, as JSON <c>[{id, name, attribution}]</c>.</summary>
     [JSExport]
     internal static string BackgroundSources()
@@ -261,6 +272,7 @@ internal sealed record BackgroundSourceInfo(string Id, string Name, string Attri
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(MapSummary))]
 [JsonSerializable(typeof(SymbolChange[]))]
+[JsonSerializable(typeof(FileProperty[]))]
 [JsonSerializable(typeof(ChangeMaskInfo))]
 [JsonSerializable(typeof(BackgroundSourceInfo[]))]
 [JsonSerializable(typeof(BackgroundTile[]))]

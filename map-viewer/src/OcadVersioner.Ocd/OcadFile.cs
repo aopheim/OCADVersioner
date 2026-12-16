@@ -13,6 +13,12 @@ public sealed class OcadFile
     /// <summary>The OCAD version the file was saved as: 11, 12 or 2018.</summary>
     public int Version => Layout.Version;
 
+    /// <summary>
+    /// The build of OCAD that saved the file, e.g. "8.6" for OCAD 2020.8.6. OCAD 2019
+    /// and 2020 save as 2018, so this is what tells one update of the program from the next.
+    /// </summary>
+    public string Build => $"{Bytes.Span[FileLayout.SubversionOffset]}.{Bytes.Span[FileLayout.SubversionOffset + 1]}";
+
     /// <summary>The map scale denominator, e.g. 10000 for 1:10 000.</summary>
     public double Scale { get; }
 

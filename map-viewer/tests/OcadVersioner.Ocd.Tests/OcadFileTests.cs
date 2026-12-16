@@ -50,6 +50,27 @@ public sealed class OcadFileTests
     [Test]
     public void ReadsTheMapScale() => Assert.That(Fixtures.Base.Scale, Is.EqualTo(10000));
 
+    [TestCase("base.ocd", "8.6")]
+    [TestCase("base_v12.ocd", "18.18")]
+    public void ReadsTheBuildOfOcadThatSavedIt(string name, string expected)
+        => Assert.That(Fixtures.Read(name).Build, Is.EqualTo(expected));
+
+    [Test]
+    public void ReadsWhichSymbolsAreHidden()
+    {
+        // Hide the first symbol, and protect the second, which is not hiding it.
+        OcadFile file = Fixtures.Base;
+        byte[] bytes = Fixtures.Bytes("base.ocd");
+        bytes[BitConverter.ToInt32(bytes, file.SymbolIndex.EntryOffset(file.Symbols[0].Entry)) + FileLayout.SymbolStatusOffset] = 2;
+        bytes[BitConverter.ToInt32(bytes, file.SymbolIndex.EntryOffset(file.Symbols[1].Entry)) + FileLayout.SymbolStatusOffset] = 1;
+
+        Assert.Multiple(() => {
+            Assert.That(file.Symbols.Where(s => s.IsHidden), Is.Empty);
+            Assert.That(OcadFile.Read(bytes).Symbols.Where(s => s.IsHidden).Select(s => s.Number),
+                        Is.EqualTo(new[] { file.Symbols[0].Number }));
+        });
+    }
+
     [Test]
     public void ReadsSymbolDefinitions()
     {

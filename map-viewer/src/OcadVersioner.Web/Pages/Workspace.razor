@@ -1,4 +1,5 @@
 @page "/"
+@using OcadVersioner.Core
 @using OcadVersioner.Versioning
 @using OcadVersioner.Web.Components
 @using OcadVersioner.Web.Services
@@ -64,6 +65,10 @@
                              Older="@Comparison.Older" Newer="@Comparison.Newer"
                              Busy="Busy" Run="Run" RunWhenIdle="RunWhenIdle" ReportStep="@(step => Report(step, null))" />
 
+        <div class="vr mx-1"></div>
+        <FilePropertiesButton Disabled="@(fileProperties is null && Busy)"
+                              Changed="@(FilePropertiesLoading ? 0 : FilePropertiesShown?.Count(p => p.Changed) ?? 0)" />
+
         @* Progress goes in this row, not on a line of its own: a line that comes
            and goes pushes the maps down and back up each time, under the mouse. *@
         @if (StatusInToolbar) {
@@ -111,18 +116,8 @@
                has, titles included, so the page never scrolls. *@
             <div class="flex-grow-1 overflow-hidden">
             <OcadMapPair @ref="mapPair" Fill="true">
-                <LeftTitle>
-                    <VersionPicker Options="PickerOptions(includeWorkingFile: false)"
-                                   Value="@Comparison.Older" OnPicked="PickOlder"
-                                   Disabled="Blocked" Generation="picks"
-                                   Title="@L["#_olderMapOnTheLeft"]" />
-                </LeftTitle>
-                <RightTitle>
-                    <VersionPicker Options="PickerOptions(includeWorkingFile: true)"
-                                   Value="@Comparison.Newer" OnPicked="PickNewer"
-                                   Disabled="Blocked" Generation="picks"
-                                   Title="@L["#_newerMapOnTheRight"]" />
-                </RightTitle>
+                <LeftTitle>@OlderPicker</LeftTitle>
+                <RightTitle>@NewerPicker</RightTitle>
             </OcadMapPair>
             </div>
 
@@ -134,6 +129,13 @@
             *@
         </div>
     </div>
+}
+
+@* Always on the page, as the settings are, so Bootstrap finds it when the button is clicked. *@
+@if (Project.IsOpen) {
+    <FilePropertiesDialog Properties="FilePropertiesShown" Loading="FilePropertiesLoading"
+                          OlderHeading="OlderPicker" NewerHeading="NewerPicker"
+                          NothingChanged="@NothingChanged()" Failure="@(Failed ? Status : null)" />
 }
 
 <SettingsDialog Georeference="@georeference" />
@@ -150,6 +152,35 @@
 
     private MapDiff diff = MapDiff.Empty;
     private string georeference;
+
+    /// <summary>The file's own properties in the pair they were last read for; null when a file cannot be read.</summary>
+    private IReadOnlyList<FileProperty> fileProperties;
+
+    /// <summary>The pair <see cref="fileProperties"/> is about.</summary>
+    private (string Newer, string Older) filePropertiesOf;
+
+    /// <summary>Another pair is on its way, and the properties are still the last one's.</summary>
+    private bool FilePropertiesLoading => Busy && filePropertiesOf != Comparison;
+
+    /// <summary>
+    /// The properties to show. The last pair's stay up while the next one loads;
+    /// if it never arrived, they would stand under the wrong headings.
+    /// </summary>
+    private IReadOnlyList<FileProperty> FilePropertiesShown
+        => Busy || filePropertiesOf == Comparison ? fileProperties : null;
+
+    /// <summary>The dropdowns stand both over the maps and over the property columns.</summary>
+    private RenderFragment OlderPicker =>
+        @<VersionPicker Options="PickerOptions(includeWorkingFile: false)"
+                        Value="@Comparison.Older" OnPicked="PickOlder"
+                        Disabled="Blocked" Generation="picks"
+                        Title="@L["#_olderMapOnTheLeft"]" />;
+
+    private RenderFragment NewerPicker =>
+        @<VersionPicker Options="PickerOptions(includeWorkingFile: true)"
+                        Value="@Comparison.Newer" OnPicked="PickNewer"
+                        Disabled="Blocked" Generation="picks"
+                        Title="@L["#_newerMapOnTheRight"]" />;
 
     /// <summary>
     /// Which load is the current one. Each <see cref="ShowComparison"/> takes the
@@ -249,6 +280,29 @@
             : versionName;
 
     /// <summary>
+    /// Whether the comparison is the oldest version against itself, because there
+    /// is nothing before it.
+    /// </summary>
+    /// <remarks>
+    /// A version shown against itself can also be a pair picked by hand. The
+    /// folder rule tells them apart: it pairs a version with itself only when
+    /// nothing comes before it.
+    /// </remarks>
+    private bool NothingBefore(string older, string newer)
+        => older == newer && Project.ComparisonFor(NumberOf(newer)).Older == newer;
+
+    /// <summary>What to say when no file property differs between the two sides.</summary>
+    private string NothingChanged()
+    {
+        (string newer, string older) = Comparison;
+
+        return older != newer
+            ? L.Format("#_noFilePropertiesChanged", ("older", Label(older)), ("newer", Label(newer)))
+            : L.Format(NothingBefore(older, newer) ? "#_nothingBeforeToCompare" : "#_bothSidesTheSame",
+                       ("name", Label(newer)));
+    }
+
+    /// <summary>
     /// The folder is open and a working file is settled.
     /// </summary>
     /// <remarks>
@@ -261,6 +315,7 @@
     {
         comparison = Project.ComparisonFor(0);
         overlay?.Reset();
+        fileProperties = null;
         comparisonPending = true;
         StateHasChanged();
     }
@@ -392,15 +447,17 @@
                 // The diff is read from the parses, not the tiles, so the table
                 // can fill while the last pane draws.
                 if (i == maps.Length - 1) {
-                    // A version shown against itself is either the oldest release,
-                    // which has nothing before it and so is all new, or a pair
-                    // picked by hand, which has no changes. The folder rule tells
-                    // them apart: it pairs a version with itself only when nothing
-                    // comes before it.
-                    bool nothingBefore = older == newer && Project.ComparisonFor(NumberOf(newer)).Older == newer;
-                    diff = await DiffSource.CompareAsync(nothingBefore ? null : older, newer);
+                    // A version with nothing before it is all new; a pair picked
+                    // by hand against itself has no changes.
+                    diff = await DiffSource.CompareAsync(NothingBefore(older, newer) ? null : older, newer);
                     if (Superseded())
                         return;
+
+                    IReadOnlyList<FileProperty> properties = await mapPair.FilePropertiesAsync(older, newer);
+                    if (Superseded())
+                        return;
+                    fileProperties = properties;
+                    filePropertiesOf = (newer, older);
                     StateHasChanged();
                 }
 

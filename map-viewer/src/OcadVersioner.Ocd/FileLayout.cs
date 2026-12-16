@@ -52,7 +52,8 @@ internal sealed class FileLayout
     public const int SymbolNumberOffset = 4;
     public const int SymbolTypeOffset = 8;
     public const int SymbolSelectedOffset = 10;
-    public const int SymbolStatusOffset = 11;
+    public const int SymbolStatusOffset = 11; // 0 normal, 1 protected, 2 hidden
+    public const byte SymbolHidden = 2;
     public const int SymbolFilePosOffset = 20;
     public const int SymbolDescriptionOffset = 56;
     public const int SymbolDescriptionChars = 64;

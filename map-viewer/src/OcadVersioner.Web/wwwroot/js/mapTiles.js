@@ -96,6 +96,15 @@ export async function createTileSource() {
         },
 
         /**
+         * The file's own properties in two versions: scale, symbol set, object counts.
+         * @returns {{id, group, older, newer, changed, notes}[] | null}
+         *          null when either version is not held or cannot be read object by object
+         */
+        fileProperties(olderKey, newerKey) {
+            return JSON.parse(interop.FileProperties(store, olderKey, newerKey));
+        },
+
+        /**
          * The background maps on offer, in menu order.
          * @returns {{id: string, name: string, attribution: string}[]}
          */

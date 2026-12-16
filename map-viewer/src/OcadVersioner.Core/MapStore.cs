@@ -66,7 +66,7 @@ namespace OcadVersioner.Core
 
         /// <summary>
         /// The same file as OCAD stored it, object by object, for telling which
-        /// symbols changed (<see cref="SymbolChanges"/>). <c>null</c> when the byte
+        /// symbols and file properties changed. <c>null</c> when the byte
         /// reader cannot read a file the renderer can, such as an old format.
         /// </summary>
         internal OcadFile Contents { get; init; }
@@ -326,6 +326,19 @@ namespace OcadVersioner.Core
             && maps.TryGetValue(olderKey, out StoredMap older)
             && maps.TryGetValue(newerKey, out StoredMap newer)
             && symbolLists.ContainsKey((older.LoadId, newer.LoadId));
+
+        /// <summary>
+        /// The file's own properties in two versions - scale, symbol set, object
+        /// counts and so on (<see cref="Core.FileProperties.Between"/>).
+        /// </summary>
+        /// <returns>
+        /// <c>null</c> if either version is not held, or could not be read object
+        /// by object.
+        /// </returns>
+        public IReadOnlyList<FileProperty> FileProperties(string olderKey, string newerKey)
+            => Get(olderKey)?.Contents is { } older && Get(newerKey)?.Contents is { } newer
+                ? Core.FileProperties.Between(older, newer)
+                : null;
 
         /// <summary>How many symbol lists are kept.</summary>
         internal int SymbolListsHeld => symbolLists.Count;
