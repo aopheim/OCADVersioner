@@ -15,6 +15,8 @@ public static class SettingType
     public const int RecentFiles = 24;
     /// <summary>The display mode.</summary>
     public const int Display = 1024;
+    /// <summary>The print scale and print area.</summary>
+    public const int Print = 1026;
     /// <summary>View options.</summary>
     public const int View = 1030;
     /// <summary>The map scale and georeferencing.</summary>

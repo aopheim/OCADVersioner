@@ -10,6 +10,9 @@ public sealed class OcadSymbol
 
     public ObjectType Type => (ObjectType)Record.Span[FileLayout.SymbolTypeOffset];
 
+    /// <summary>Whether the symbol is set to hidden in OCAD's symbol box, and its objects with it.</summary>
+    public bool IsHidden => Record.Span[FileLayout.SymbolStatusOffset] == FileLayout.SymbolHidden;
+
     public string Description
     {
         get {

@@ -1,0 +1,128 @@
+@using OcadVersioner.Core
+@using OcadVersioner.Web.Services
+@inherits LocalisedComponent
+@inject IJSRuntime JS
+
+@*
+    What changed in the OCAD file itself between the two versions on screen -
+    scale, symbol set, object counts - as a table over the maps.
+
+    Draws only: the comparison and which rows to show are FileProperties' in Core.
+    The two value columns are headed by the page's own version dropdowns, so
+    another pair can be picked without closing the table.
+*@
+
+@* Do not make the class or style attributes dynamic: Bootstrap changes them
+   behind Blazor's back when the modal opens and closes. *@
+<div class="modal" id="@ElementId" tabindex="-1" aria-labelledby="filePropertiesLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable file-properties">
+        <div class="modal-content">
+            <div class="modal-header flex-wrap gap-3 py-2">
+                <h5 class="modal-title" id="filePropertiesLabel">@L["#_fileProperties"]</h5>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="file-properties-changed-only"
+                           @bind="changedOnly" />
+                    <label class="form-check-label" for="file-properties-changed-only">@L["#_filePropertiesOnlyChanged"]</label>
+                </div>
+                @if (Properties is not null) {
+                    <span class="small text-secondary @Dimmed">
+                        @L.Format("#_filePropertiesChangedCount",
+                                  ("changed", Properties.Count(p => p.Changed)), ("total", Properties.Count))
+                    </span>
+                }
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["#_close"]"></button>
+            </div>
+
+            <div class="modal-body">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" style="width: 20%">@L["#_filePropertyGroup"]</th>
+                            <th scope="col" style="width: 20%">@L["#_fileProperty"]</th>
+                            <th scope="col" style="width: 30%">@OlderPicker</th>
+                            <th scope="col" style="width: 30%">@NewerPicker</th>
+                        </tr>
+                    </thead>
+                    <tbody class="@Dimmed">
+                        @foreach (FilePropertyRow row in Rows) {
+                            FileProperty property = row.Property;
+                            <tr>
+                                <td class="text-secondary">@(row.StartsGroup ? L[$"#_filePropertyGroup{property.Group}"] : "")</td>
+                                <th scope="row" class="fw-medium">@L[$"#_fileProperty{property.Id}"]</th>
+                                <td class="text-secondary">@(property.Older ?? L["#_filePropertyNotSet"])</td>
+                                <td>
+                                    <span class="@(property.Changed ? "file-property-changed fw-semibold px-1 rounded" : "text-secondary")">@(property.Newer ?? L["#_filePropertyNotSet"])</span>
+                                    @if (property.Notes.Count > 0) {
+                                        <span class="ms-2 text-secondary">@string.Join(", ", property.Notes.Select(Text))</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                @if (Properties is null && !Loading) {
+                    <div class="text-center text-secondary p-4">@L["#_filePropertiesUnreadable"]</div>
+                }
+                else if (Properties is not null && Rows.Count == 0) {
+                    <div class="text-center text-secondary p-4 @Dimmed">
+                        @NothingChanged
+                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" @onclick="() => changedOnly = false">
+                            @L["#_filePropertiesShowAll"]
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>The modal's element id, for the button that opens it.</summary>
+    public const string ElementId = "filePropertiesModal";
+
+    /// <summary>Every property of the two versions, or null if they cannot be read.</summary>
+    [Parameter] public IReadOnlyList<FileProperty> Properties { get; set; }
+
+    /// <summary>The properties are still the last pair's, until the picked one is read.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment OlderPicker { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment NewerPicker { get; set; }
+
+    /// <summary>What to say when no property differs, which depends on what is compared.</summary>
+    [Parameter] public string NothingChanged { get; set; }
+
+    /// <summary>On by default: the question is usually "what changed?", not "what is there?".</summary>
+    private bool changedOnly = true;
+
+    private IReadOnlyList<FilePropertyRow> Rows => Properties is null ? [] : FileProperties.Rows(Properties, changedOnly);
+
+    private string Dimmed => Loading ? "opacity-50" : "";
+
+    /// <summary>The modal's handle in bootstrapComponents.js, disposed with this component.</summary>
+    private IJSObjectReference modal;
+
+    private IJSObjectReference ui;
+
+    private string Text(FilePropertyNote note)
+        => L.Format($"#_filePropertyNote{note.Kind}", ("count", note.Count));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        ui = await JS.ImportAsync("./js/bootstrapComponents.js");
+        modal = await ui.InvokeAsync<IJSObjectReference>("trackModal", ElementId);
+    }
+
+    // Disposed, not just released, so leaving the page with Back takes the
+    // backdrop along (trackModal).
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        await modal.ReleaseAsync("dispose");
+        await ui.ReleaseAsync();
+    }
+}

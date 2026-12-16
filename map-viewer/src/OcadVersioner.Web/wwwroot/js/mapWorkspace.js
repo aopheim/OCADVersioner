@@ -300,6 +300,14 @@ export async function createWorkspace(leftEl, rightEl) {
         },
 
         /**
+         * The file's own properties in two parsed versions, changed or not.
+         * @returns {object[] | null} null when either cannot be read object by object
+         */
+        fileProperties(olderName, newerName) {
+            return tiles.fileProperties(olderName, newerName);
+        },
+
+        /**
          * Shows or hides the newer map under the change overlay. Only that one:
          * the overlay is painted on it, and the older map beside it is what the
          * changes are read against.

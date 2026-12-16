@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 using NUnit.Framework;
 
@@ -24,6 +25,24 @@ public sealed class TranslationTests
             Assert.That(en.Keys.Except(no.Keys), Is.Empty, "English keys with no Norwegian text.");
             Assert.That(no.Keys.Except(en.Keys), Is.Empty, "Norwegian keys with no English text.");
         });
+    }
+
+    /// <summary>
+    /// The file properties dialog builds these keys from enum names, so a new name
+    /// in Core needs text that no compiler asks for.
+    /// </summary>
+    [TestCase("FilePropertyId", "#_fileProperty")]
+    [TestCase("FilePropertyGroup", "#_filePropertyGroup")]
+    [TestCase("FilePropertyNoteKind", "#_filePropertyNote")]
+    public void EveryFilePropertyNameHasText(string enumName, string keyPrefix)
+    {
+        string source = File.ReadAllText(Path.Combine(Repo.Src, "OcadVersioner.Core", "FileProperties.cs"));
+        string body = Regex.Match(source, $@"enum {enumName}\s*\{{(.*?)\}}", RegexOptions.Singleline).Groups[1].Value;
+        string[] names = [.. Regex.Matches(Regex.Replace(body, "//.*", ""), @"\w+").Select(m => m.Value)];
+
+        Assert.That(names, Is.Not.Empty);
+        Assert.That(names.Select(name => keyPrefix + name),
+                    Is.SubsetOf(Read(Path.Combine(BlazorFolder, "en.json")).Keys));
     }
 
     private static Dictionary<string, string> Read(string path)

@@ -57,6 +57,27 @@
     text-overflow: ellipsis;
 }
 
+/* The file properties modal (FilePropertiesDialog): wide enough for a version
+   dropdown over each value column. */
+.file-properties {
+    --bs-modal-width: 1000px;
+}
+
+.file-properties table {
+    /* Scrolls sideways on a phone rather than squeezing the dropdowns. */
+    min-width: 45rem;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+}
+
+.file-properties .versionPicker {
+    max-width: 100%;
+}
+
+.file-property-changed {
+    background: var(--bs-warning-bg-subtle);
+}
+
 /* The symbol filter beside the change overlay switch (SymbolFilterDropdown).
    Wide enough for a symbol name and its badges, never wider than a phone, and
    the list scrolls inside the menu rather than off the bottom of the screen. */
