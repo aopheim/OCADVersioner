@@ -23,8 +23,8 @@
 Requires the .NET 10 SDK and the `wasm-tools` workload (`dotnet workload install wasm-tools`).
 
 ```bash
-dotnet build map-viewer/MapViewer.slnx -c Release                       # everything
-dotnet run --project map-viewer/src/OcadViewer.Wasm -c Release          # the app, :5001
+dotnet build map-viewer/OcadVersioner.slnx -c Release                       # everything
+dotnet run --project map-viewer/src/OcadVersioner.Web -c Release          # the app, :5001
 pwsh map-viewer/tools/sync-purplepen.ps1 -PurplePenPath <path> -Check   # vendor drift
 ```
 
@@ -72,7 +72,7 @@ code fault and is not. Stop the server, build, start it again. The same applies 
 takes about an hour:
 
 ```bash
-dotnet publish map-viewer/src/OcadViewer.Wasm -c Release -p:RunAOTCompilation=false -o <dir>
+dotnet publish map-viewer/src/OcadVersioner.Web -c Release -p:RunAOTCompilation=false -o <dir>
 node map-viewer/tools/serve.mjs <dir>/wwwroot 5004
 ```
 
@@ -86,10 +86,9 @@ releases and realistic metadata at
 `C:\Users\adria\AppData\Local\Temp\ocad-testproject`; recreate it from the recipe
 in *Test assets* if the temp directory has been cleared.
 
-**`OcadViewer.RenderCli` does not run on this machine.** A Windows application
-control policy blocks the freshly built assemblies (`0x800711C7`). It builds fine
-and the same code runs fine inside WebAssembly. This is why golden-image baselines
-cannot be regenerated here — see Risk 9.
+**Freshly built assemblies may not load on this machine.** A Windows application
+control policy can block them (`0x800711C7`), which shows up as tests failing with
+`FileLoadException`. The code builds fine and runs fine inside WebAssembly.
 
 **Chromium only.** The File System Access API does not exist in Firefox or Safari.
 The Angular app has the same limitation, so it is not a regression.
@@ -196,7 +195,7 @@ The fonts have to be **physically under `wwwroot`**. Declaring them as a `Conten
 
 That failure does not look like a missing font. `mmap` on a zero-length MEMFS file yields null `contents` and aborts the entire runtime with `Cannot read properties of null (reading 'length')` — indistinguishable from a fundamental "Skia cannot mmap on WebAssembly" incompatibility. It is not. It is an empty file.
 
-The `StageVendorFonts` target in `OcadViewer.Wasm.csproj` copies the vendored fonts into `wwwroot/fonts` before the static web asset pipeline runs; that folder is generated and git-ignored.
+The `StageVendorFonts` target in `OcadVersioner.Web.csproj` copies the vendored fonts into `wwwroot/fonts` before the static web asset pipeline runs; that folder is generated and git-ignored.
 
 ### Verify the right thing
 
@@ -296,7 +295,7 @@ Cost is ~600 KB Brotli. Vendor it. Its coupling is narrow — only `internal cla
 C:\repos\OCADVersioner\
   THIRD-PARTY-NOTICES.md                # served by the app, not just committed
   map-viewer\                           # .NET root
-    MapViewer.slnx
+    OcadVersioner.slnx
     Directory.Build.props
     Directory.Packages.props            # CPM: versions + audit suppressions
     PLAN.md
@@ -309,13 +308,12 @@ C:\repos\OCADVersioner\
       PurplePen\{Graphics2D,MapModel,Map_SkiaStd,DotSpatial.Projections,fonts}\
     src\
       Graphics2D\  MapModel\  DotSpatial.Projections\  Map_SkiaStd\   # thin csprojs
-      OcadViewer.Core\        # loader, renderer, font pack — no UI, no hosting
-      OcadViewer.RenderCli\   # desktop .ocd -> PNG, for baselines
-      OcadViewer.Wasm\        # THE DELIVERABLE: the Blazor app
-    test\                     # not created yet — see Risk 9
+      OcadVersioner.Core\        # loader, renderer, font pack — no UI, no hosting
+      OcadVersioner.Web\         # THE DELIVERABLE: the Blazor app
+    test\                        # not created yet — see Risk 9
 ```
 
-**`OcadViewer.Wasm` is the product**, and after the parity cleanup it is *only* the
+**`OcadVersioner.Web` is the product**, and after the parity cleanup it is *only* the
 product: the Angular app's feature set minus the diff, with nothing left over from
 building it.
 
@@ -463,18 +461,15 @@ already does the fallback OCAD templates need. Zero new code.
 `tools/sync-purplepen.ps1` copies 181 files (4.2 MB) from a PurplePen working copy into `vendor/PurplePen/`, then rewrites `vendor/UPSTREAM.md` with the commit SHA and a SHA-256 manifest. `-Check` re-verifies and exits non-zero on drift; wire it into CI.
 
 ```bash
-dotnet build map-viewer/MapViewer.slnx -c Release
+dotnet build map-viewer/OcadVersioner.slnx -c Release
 ```
 
 Four vendored projects build clean, zero warnings. Every build-integration fix listed above was needed except one: `System.Drawing.Drawing2D` resolves fine, including for `browser-wasm`, so the two dead `using` lines stay untouched and `vendor/` is byte-identical to upstream.
 
 ### Stage 1 — Desktop renderer and baselines — **DONE**
 
-`OcadViewer.RenderCli` parses a `.ocd` and writes a PNG:
-
-```bash
-dotnet run --project map-viewer/src/OcadViewer.RenderCli -c Release -- <map.ocd> -o out.png -w 2000
-```
+A desktop command-line tool parsed a `.ocd` and wrote a PNG, to prove the extracted
+renderer before any browser was involved. It did its job and has since been removed.
 
 Verified across OCAD **6, 9, 11, 12 and 2018**. `marymoor.ocd` renders at full fidelity — hatching, area patterns, dash patterns, point glyphs, curved text-on-path, embedded bitmap logo. Norwegian characters render correctly, which exercises the legacy codepage path.
 
@@ -492,7 +487,7 @@ Desktop timings at 2000 px, full map extent:
 
 ```bash
 dotnet workload install wasm-tools      # Emscripten 3.1.56, matches SkiaSharp 3.119.4 exactly
-dotnet build map-viewer/src/OcadViewer.Wasm -c Release
+dotnet build map-viewer/src/OcadVersioner.Web -c Release
 ```
 
 `Pages/Home.razor` is a smoke test running eight checks through the **vendored** `Skia_GraphicsTarget`, not raw SkiaSharp. All pass: font manager initialises with no system fonts, in-memory filesystem is writable, bundled faces download and register, requested families resolve to the faces we shipped, text measures through `ITextMetrics`, Skia renders offscreen, and overprint blending darkens overlaps correctly.
@@ -559,8 +554,7 @@ Same map, same browser, only the output resolution changed:
 #### Not yet done
 
 - **Pixel diffing against the desktop baseline.** Comparison was by eye. The
-  desktop CLI is currently blocked on this machine (see below), so generating a
-  fresh baseline is not possible right now.
+  desktop tool that could write a baseline has since been removed.
 - **Pseudo-Mercator.** `ProjectionUtil.CalcGridScaleFactor` only runs for
   `RealWorldGridAndZone` 64000/65000. `large_map.ocd` is grid 63005, so that
   specific branch is still unproven; it needs a map in EPSG 3857.
@@ -569,16 +563,6 @@ Same map, same browser, only the output resolution changed:
   legacy `CodePagesEncodingProvider` path for OCAD 6–8 Delphi strings is still
   only exercised on the desktop.
 
-#### Blocker: Windows Application Control
-
-`dotnet run --project src/OcadViewer.RenderCli` now fails with
-`0x800711C7 — an application control policy has blocked this file` when loading
-the freshly built `Graphics2D.dll`. This is a machine policy (Smart App Control or
-WDAC), not a code problem: the same assemblies build fine and run fine inside
-WebAssembly. Until it is resolved, the desktop CLI and therefore golden-image
-baselines are unavailable. Options are to allow the `map-viewer` output directory
-in the policy, or to turn Smart App Control off.
-
 #### Re-creating the local test maps
 
 The viewer takes files through a file input, so driving it from a test needs the
@@ -586,8 +570,8 @@ maps served over HTTP. They are deliberately **not** committed — `wwwroot/test
 is git-ignored, and anything left there would be included in `dotnet publish`:
 
 ```bash
-mkdir -p map-viewer/src/OcadViewer.Wasm/wwwroot/testmaps
-cp map-viewer/testdata/large_map.ocd map-viewer/src/OcadViewer.Wasm/wwwroot/testmaps/
+mkdir -p map-viewer/src/OcadVersioner.Web/wwwroot/testmaps
+cp map-viewer/testdata/large_map.ocd map-viewer/src/OcadVersioner.Web/wwwroot/testmaps/
 # rebuild, then in the page console:
 #   fetch('/testmaps/large_map.ocd') -> File -> DataTransfer -> input.files -> dispatch 'change'
 ```
@@ -596,7 +580,7 @@ Delete the folder when finished.
 
 ### Stage 4 — Leaflet tile viewer inside Blazor — **DONE**
 
-Bring the spike's tile layer into `OcadViewer.Wasm` and make it robust.
+Bring the spike's tile layer into `OcadVersioner.Web` and make it robust.
 
 - **First, verify `[JSExport]` works inside a Blazor WebAssembly project** with
   `<WasmEnableJSExports>true</WasmEnableJSExports>`, and that a `byte[]` still
@@ -664,7 +648,7 @@ JIT from exactly that. The original plan ranked AOT last on the assumption that 
 rasterisation dominated. That assumption was wrong, and the measurement is worth more
 than the reasoning was.
 
-It also settles the cold-start question Stage 3 left open. The desktop CLI's 2575 ms
+It also settles the cold-start question Stage 3 left open. The desktop tool's 2575 ms
 parse was itself a cold, JIT-compiled figure; AOT's 381 ms is what the parser actually
 costs. "Parse is 2.4× slower in the browser than on the desktop" was never a browser
 problem — it was JIT warm-up on both sides.
@@ -706,8 +690,8 @@ dense terrain — still has individual tiles near 900 ms.
   paid once per tile rather than once per map — still far cheaper than the lattice.
 
   Not pixel-identical: 9.6% of pixels differ, 3% substantially, all of it stipple
-  phase in vegetation and rough-open. `UsePatternBitmaps` stays a setting, and
-  `RenderCli --no-pattern-bitmaps` renders the stamped reference to diff against.
+  phase in vegetation and rough-open. `UsePatternBitmaps` stays a setting;
+  turning it off renders the stamped reference.
 - **Trimmer roots.** Can `MapModel` and `DotSpatial.Projections` come off the root
   list now, and what does that recover?
 - **Fonts.** TTF→WOFF2 would recover roughly 700 KB of the payload, which matters
@@ -828,8 +812,8 @@ sides have ink it can see the change but not which way, which is `Altered`.
   shows; a contour that tipped a pixel over does not. Redefining a symbol still
   lights up every object using it. `ChangeMask` only says *whether* a pixel
   changed; *how* (appeared, vanished, altered) is still the renderer's answer,
-  passed in from `MapStore`. It lives in `OcadViewer.Core` for now and is
-  expected to move to `OcadViewer.Comparison` with its tests once that project
+  passed in from `MapStore`. It lives in `OcadVersioner.Core` for now and is
+  expected to move to `OcadVersioner.Comparison` with its tests once that project
   is in develop, leaving `MapStore` to draw the two renders.
 - **One pass per comparison**, at 4 px per paper millimetre, capped at 4096 on
   the long edge. Resolution is nearly free (the same area at 128/256/512 px took
@@ -918,7 +902,7 @@ would put bad Norwegian into a file the Angular app also reads.
 
 ### Parity cleanup — **DONE**
 
-`OcadViewer.Wasm` is meant to be the Angular app's stand-in: its features, minus
+`OcadVersioner.Web` is meant to be the Angular app's stand-in: its features, minus
 the diff, and nothing else. Everything built along the way to prove something, and
 then kept out of habit, is gone.
 
@@ -996,12 +980,12 @@ what the shape is now, and what enforces it.
 nothing:
 
 ```
-Graphics2D ← MapModel ← Map_SkiaStd ← OcadViewer.Core ← RenderCli
+Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core
                                            ↑
-                   OcadViewer.Versioning ← OcadViewer.Wasm ← ArchitectureTests
+                OcadVersioner.Versioning ← OcadVersioner.Web ← ArchitectureTests
 ```
 
-`OcadViewer.Versioning` is new. It holds what a release is called, what its
+`OcadVersioner.Versioning` is new. It holds what a release is called, what its
 metadata looks like on disk and which version compares against which — rules that
 are a contract with the Angular app, and that previously lived in a Razor page, a
 service that needed a browser, and a JavaScript module, in two languages. Having
@@ -1034,7 +1018,7 @@ JavaScript, marshalled into .NET, handed back out to JavaScript and marshalled i
 again — for data the page never looked at. The workspace reads and parses them
 without C# ever seeing them.
 
-**What the tests enforce** (`tests/OcadViewer.ArchitectureTests`, 58 of them):
+**What the tests enforce** (`tests/OcadVersioner.ArchitectureTests`, 58 of them):
 
 - the allowed project-reference table, that the graph is acyclic, that the domain
   project depends on nothing, that only the browser host references browser
@@ -1097,7 +1081,7 @@ jobs:
             ~/.nuget/packages
           key: wasm-${{ hashFiles('map-viewer/Directory.Packages.props') }}
       - run: dotnet workload install wasm-tools
-      - run: dotnet publish map-viewer/src/OcadViewer.Wasm -c Release -o publish
+      - run: dotnet publish map-viewer/src/OcadVersioner.Web -c Release -o publish
       - name: Inject the telemetry key          # without this the app is silent
         run: |
           jq --arg k "${{ secrets.APPINSIGHTSINSTRUMENTATIONKEY_PROD }}" \
@@ -1169,7 +1153,7 @@ at them.
 | 6 | **Payload** ~5 MB brotli, 1.4 MB of it fonts, and it grows as the app gains features. | Measured. | Stage 6: TTF→WOFF2 recovers ~700 KB; confirm SWA compresses. |
 | 7 | **Trimming breaks MapModel/DotSpatial** — neither was ever trim-annotated. | Rooted via `TrimmerRootAssembly`. Georeferencing resolving in the browser is evidence the embedded EPSG table survives. | Stage 6: remove roots, re-run the corpus. |
 | 8 | **Text fidelity vs. OCAD.** Maps name Arial and Times; we substitute Roboto, so glyph advances differ. | Open. | Stage 4 visual diff. Fix is metric-compatible faces (Liberation Sans / Arimo), ~700 KB. |
-| 9 | **No automated fidelity test.** Renders have only ever been checked by eye. | Open and **blocked**: the desktop CLI fails under a Windows application control policy (`0x800711C7`), so baselines cannot be regenerated on this machine. | Needs the policy relaxed, or baselines generated elsewhere. |
+| 9 | **No automated fidelity test.** Renders have only ever been checked by eye. | Open. There are no baseline images, and the desktop tool that could write them has been removed. | Needs a render test that writes its own baselines, run where freshly built assemblies may load. |
 | 10 | **Two apps to keep working during the migration.** Both read the same `Releases/V<n>/` folders. | Accepted, and deliberate. | Keep the on-disk format byte-identical; that is what makes it safe. |
 | 11 | **CI cost** — 1.5 GB workload plus a native link. | Open. | Stage 9: cache `~/.dotnet` and `~/.nuget/packages`; measure cold and warm. |
 | 12 | **LGPL-2.1 obligation** from shipping DotSpatial IL. | A decision, not a bug. | Record in `THIRD-PARTY-NOTICES.md`. |
@@ -1191,9 +1175,9 @@ at them.
 
 - **Parser:** ported `OcadImportTests` against `TestFiles/ocadimport/` confirms OCAD
   6–12 and 2018 parse. Still outstanding — see Risk 9.
-- **Fidelity:** Stage 1 golden PNGs against the same maps rendered in the browser.
-  This is what catches WebAssembly-specific font and rasterisation drift, and it is
-  currently blocked by the application control policy on the desktop CLI.
+- **Fidelity:** desktop-rendered PNGs against the same maps rendered in the browser.
+  This is what would catch WebAssembly-specific font and rasterisation drift. Nothing
+  produces those PNGs today — see Risk 9.
 - **Tile seams:** adjacent tiles must line up exactly. A half-pixel error in the
   world rect shows as hairlines along every tile edge, and is easiest to spot on
   large area fills and long contours.

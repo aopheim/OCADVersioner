@@ -45,9 +45,9 @@ jobs:
 
             # AOT is a publish-only setting, so this stays a normal build.
             - name: Build
-              run: dotnet build MapViewer.slnx -c Release
+              run: dotnet build OcadVersioner.slnx -c Release
 
             # The solution rather than the one test project, so a suite added
             # later is picked up without touching this file.
             - name: Test
-              run: dotnet test MapViewer.slnx -c Release --no-build
+              run: dotnet test OcadVersioner.slnx -c Release --no-build

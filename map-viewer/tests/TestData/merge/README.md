@@ -1,6 +1,6 @@
 # 3-way merge fixtures
 
-Small OCAD maps for the merge engine's tests (`tests/OcadViewer.Merge.Tests`),
+Small OCAD maps for the merge engine's tests (`tests/OcadVersioner.Merge.Tests`),
 drawn in OCAD 2020.8.6, ISOM 2017-2 symbol set at 1:10 000. Saved in **OCAD
 2018 format** unless the name says otherwise (OCAD 2019 and 2020 save as 2018).
 
