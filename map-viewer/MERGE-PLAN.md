@@ -69,8 +69,8 @@ Still not covered by a fixture: symbol graphics changes, background-map strings,
 ```
 Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
                                             ↑
-                    OcadVersioner.Versioning ← OcadVersioner.Web
-OcadVersioner.Ocd ←    OcadVersioner.Merge      ←┘
+                 OcadVersioner.Versioning ← OcadVersioner.Web
+OcadVersioner.Ocd ← OcadVersioner.Merge   ←┘
 ```
 
 **`OcadVersioner.Ocd`** — reads and edits OCAD files at the byte level, depends on nothing

@@ -48,3 +48,9 @@ map-viewer/testdata/large_map.ocd
 
 # Generated into the Blazor app by MSBuild from the repo root
 map-viewer/src/OcadVersioner.Web/wwwroot/third-party-notices.txt
+
+# The same three under the project's name before the rename. Checkouts made
+# before it still have them on disk, and `git add -A` would commit them.
+map-viewer/src/OcadViewer.Wasm/wwwroot/fonts/
+map-viewer/src/OcadViewer.Wasm/wwwroot/testmaps/
+map-viewer/src/OcadViewer.Wasm/wwwroot/third-party-notices.txt

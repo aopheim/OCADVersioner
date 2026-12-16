@@ -15,9 +15,9 @@ namespace OcadVersioner.ArchitectureTests;
 /// <code>
 ///   Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
 ///                                          │   ↑
-///                      OcadVersioner.Versioning ← OcadVersioner.Web
+///                   OcadVersioner.Versioning ← OcadVersioner.Web
 ///                                          ↓
-///   OcadVersioner.Ocd ←───────────────────────┘
+///   OcadVersioner.Ocd ←────────────────────┘
 ///         ↑
 ///   OcadVersioner.Merge
 /// </code>

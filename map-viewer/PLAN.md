@@ -311,15 +311,15 @@ C:\repos\OCADVersioner\
       Graphics2D\  MapModel\  DotSpatial.Projections\  Map_SkiaStd\   # thin csprojs
       OcadVersioner.Core\        # loader, renderer, font pack — no UI, no hosting
       OcadVersioner.RenderCli\   # desktop .ocd -> PNG, for baselines
-      OcadVersioner.Web\        # THE DELIVERABLE: the Blazor app
-    test\                     # not created yet — see Risk 9
+      OcadVersioner.Web\         # THE DELIVERABLE: the Blazor app
+    test\                        # not created yet — see Risk 9
 ```
 
 **`OcadVersioner.Web` is the product**, and after the parity cleanup it is *only* the
 product: the Angular app's feature set minus the diff, with nothing left over from
 building it.
 
-**`OcadVersioner.TileSpike` is deleted.** Its tile layer, scheduler and coordinate
+**`OcadViewer.TileSpike` is deleted.** Its tile layer, scheduler and coordinate
 maths live in `wwwroot/js/leafletViewport.js` now, which is what it existed to produce,
 and its `[JSExport]` boundary is `TileInterop.cs`.
 
@@ -602,7 +602,7 @@ Bring the spike's tile layer into `OcadVersioner.Web` and make it robust.
   `<WasmEnableJSExports>true</WasmEnableJSExports>`, and that a `byte[]` still
   crosses as a typed array rather than base64. Everything else depends on it, and
   it is an hour's work to find out.
-- Port `OcadVersioner.TileSpike/wwwroot/app.js` into a proper ES module under the
+- Port `OcadViewer.TileSpike/wwwroot/app.js` into a proper ES module under the
   Blazor app, with a real API (`createOcadMaps(leftEl, rightEl, opts)`), invoked
   from a `MapViewer.razor` component.
 - Fix the three single-thread traps from *The hard part: one thread*:
@@ -926,7 +926,7 @@ Removed, with what each was for:
 
 | Removed | Was for | Why it went |
 |---|---|---|
-| `OcadVersioner.TileSpike` | proving `[JSExport]` marshals `byte[]` as a typed array | proven; the code it produced is in `leafletViewport.js` |
+| `OcadViewer.TileSpike` | proving `[JSExport]` marshals `byte[]` as a typed array | proven; the code it produced is in `leafletViewport.js` |
 | `Pages/Smoke.razor` | nine Skia/font/blending checks | not an Angular feature, and the only thing needing `SkiaSharp.Views.Blazor` |
 | `SkiaSharp.Views.Blazor` | the smoke page's `SKCanvasView` | tiles render offscreen and go through `putImageData`; no Blazor canvas is involved |
 | `FontPack.Diagnose` | the smoke page's font checks | its only caller |
@@ -998,7 +998,7 @@ nothing:
 ```
 Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
                                            ↑
-                   OcadVersioner.Versioning ← OcadVersioner.Web ← ArchitectureTests
+                OcadVersioner.Versioning ← OcadVersioner.Web ← ArchitectureTests
 ```
 
 `OcadVersioner.Versioning` is new. It holds what a release is called, what its
