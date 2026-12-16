@@ -7,7 +7,6 @@
     <Project Path="src/OcadVersioner.Core/OcadVersioner.Core.csproj" />
     <Project Path="src/OcadVersioner.Merge/OcadVersioner.Merge.csproj" />
     <Project Path="src/OcadVersioner.Ocd/OcadVersioner.Ocd.csproj" />
-    <Project Path="src/OcadVersioner.RenderCli/OcadVersioner.RenderCli.csproj" />
     <Project Path="src/OcadVersioner.Versioning/OcadVersioner.Versioning.csproj" />
     <Project Path="src/OcadVersioner.Web/OcadVersioner.Web.csproj" />
   </Folder>

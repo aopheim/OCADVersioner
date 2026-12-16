@@ -43,8 +43,7 @@ namespace OcadVersioner.Core
         /// The two paths are not pixel-identical. 9.6% of pixels differ and 3%
         /// substantially, all of it the phase of stipples in vegetation and
         /// rough-open - nothing is missing or misplaced. Set this false for the
-        /// stamped rendering; OcadVersioner.RenderCli --no-pattern-bitmaps writes one
-        /// to compare against.
+        /// stamped rendering.
         /// </remarks>
         public bool UsePatternBitmaps { get; init; } = true;
 
@@ -200,12 +199,5 @@ namespace OcadVersioner.Core
         /// </remarks>
         public static float MinResolutionFor(RectangleF mapArea, int pixelWidth, int pixelHeight)
             => Math.Min(mapArea.Width / pixelWidth, mapArea.Height / pixelHeight);
-
-        /// <summary>
-        /// Pixel height that preserves the aspect ratio of <paramref name="mapArea"/>
-        /// at a given pixel width.
-        /// </summary>
-        public static int HeightForWidth(RectangleF mapArea, int pixelWidth)
-            => Math.Max(1, (int)Math.Ceiling(pixelWidth * mapArea.Height / mapArea.Width));
     }
 }

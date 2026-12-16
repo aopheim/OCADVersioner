@@ -86,10 +86,9 @@ releases and realistic metadata at
 `C:\Users\adria\AppData\Local\Temp\ocad-testproject`; recreate it from the recipe
 in *Test assets* if the temp directory has been cleared.
 
-**`OcadVersioner.RenderCli` does not run on this machine.** A Windows application
-control policy blocks the freshly built assemblies (`0x800711C7`). It builds fine
-and the same code runs fine inside WebAssembly. This is why golden-image baselines
-cannot be regenerated here — see Risk 9.
+**Freshly built assemblies may not load on this machine.** A Windows application
+control policy can block them (`0x800711C7`), which shows up as tests failing with
+`FileLoadException`. The code builds fine and runs fine inside WebAssembly.
 
 **Chromium only.** The File System Access API does not exist in Firefox or Safari.
 The Angular app has the same limitation, so it is not a regression.
@@ -310,7 +309,6 @@ C:\repos\OCADVersioner\
     src\
       Graphics2D\  MapModel\  DotSpatial.Projections\  Map_SkiaStd\   # thin csprojs
       OcadVersioner.Core\        # loader, renderer, font pack — no UI, no hosting
-      OcadVersioner.RenderCli\   # desktop .ocd -> PNG, for baselines
       OcadVersioner.Web\         # THE DELIVERABLE: the Blazor app
     test\                        # not created yet — see Risk 9
 ```
@@ -470,11 +468,8 @@ Four vendored projects build clean, zero warnings. Every build-integration fix l
 
 ### Stage 1 — Desktop renderer and baselines — **DONE**
 
-`OcadVersioner.RenderCli` parses a `.ocd` and writes a PNG:
-
-```bash
-dotnet run --project map-viewer/src/OcadVersioner.RenderCli -c Release -- <map.ocd> -o out.png -w 2000
-```
+A desktop command-line tool parsed a `.ocd` and wrote a PNG, to prove the extracted
+renderer before any browser was involved. It did its job and has since been removed.
 
 Verified across OCAD **6, 9, 11, 12 and 2018**. `marymoor.ocd` renders at full fidelity — hatching, area patterns, dash patterns, point glyphs, curved text-on-path, embedded bitmap logo. Norwegian characters render correctly, which exercises the legacy codepage path.
 
@@ -559,8 +554,7 @@ Same map, same browser, only the output resolution changed:
 #### Not yet done
 
 - **Pixel diffing against the desktop baseline.** Comparison was by eye. The
-  desktop CLI is currently blocked on this machine (see below), so generating a
-  fresh baseline is not possible right now.
+  desktop tool that could write a baseline has since been removed.
 - **Pseudo-Mercator.** `ProjectionUtil.CalcGridScaleFactor` only runs for
   `RealWorldGridAndZone` 64000/65000. `large_map.ocd` is grid 63005, so that
   specific branch is still unproven; it needs a map in EPSG 3857.
@@ -568,16 +562,6 @@ Same map, same browser, only the output resolution changed:
   in `large_map.ocd`, but that is OCAD 2018, which uses Unicode strings. The
   legacy `CodePagesEncodingProvider` path for OCAD 6–8 Delphi strings is still
   only exercised on the desktop.
-
-#### Blocker: Windows Application Control
-
-`dotnet run --project src/OcadVersioner.RenderCli` now fails with
-`0x800711C7 — an application control policy has blocked this file` when loading
-the freshly built `Graphics2D.dll`. This is a machine policy (Smart App Control or
-WDAC), not a code problem: the same assemblies build fine and run fine inside
-WebAssembly. Until it is resolved, the desktop CLI and therefore golden-image
-baselines are unavailable. Options are to allow the `map-viewer` output directory
-in the policy, or to turn Smart App Control off.
 
 #### Re-creating the local test maps
 
@@ -664,7 +648,7 @@ JIT from exactly that. The original plan ranked AOT last on the assumption that 
 rasterisation dominated. That assumption was wrong, and the measurement is worth more
 than the reasoning was.
 
-It also settles the cold-start question Stage 3 left open. The desktop CLI's 2575 ms
+It also settles the cold-start question Stage 3 left open. The desktop tool's 2575 ms
 parse was itself a cold, JIT-compiled figure; AOT's 381 ms is what the parser actually
 costs. "Parse is 2.4× slower in the browser than on the desktop" was never a browser
 problem — it was JIT warm-up on both sides.
@@ -706,8 +690,8 @@ dense terrain — still has individual tiles near 900 ms.
   paid once per tile rather than once per map — still far cheaper than the lattice.
 
   Not pixel-identical: 9.6% of pixels differ, 3% substantially, all of it stipple
-  phase in vegetation and rough-open. `UsePatternBitmaps` stays a setting, and
-  `RenderCli --no-pattern-bitmaps` renders the stamped reference to diff against.
+  phase in vegetation and rough-open. `UsePatternBitmaps` stays a setting;
+  turning it off renders the stamped reference.
 - **Trimmer roots.** Can `MapModel` and `DotSpatial.Projections` come off the root
   list now, and what does that recover?
 - **Fonts.** TTF→WOFF2 would recover roughly 700 KB of the payload, which matters
@@ -996,7 +980,7 @@ what the shape is now, and what enforces it.
 nothing:
 
 ```
-Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core ← RenderCli
+Graphics2D ← MapModel ← Map_SkiaStd ← OcadVersioner.Core
                                            ↑
                 OcadVersioner.Versioning ← OcadVersioner.Web ← ArchitectureTests
 ```
@@ -1169,7 +1153,7 @@ at them.
 | 6 | **Payload** ~5 MB brotli, 1.4 MB of it fonts, and it grows as the app gains features. | Measured. | Stage 6: TTF→WOFF2 recovers ~700 KB; confirm SWA compresses. |
 | 7 | **Trimming breaks MapModel/DotSpatial** — neither was ever trim-annotated. | Rooted via `TrimmerRootAssembly`. Georeferencing resolving in the browser is evidence the embedded EPSG table survives. | Stage 6: remove roots, re-run the corpus. |
 | 8 | **Text fidelity vs. OCAD.** Maps name Arial and Times; we substitute Roboto, so glyph advances differ. | Open. | Stage 4 visual diff. Fix is metric-compatible faces (Liberation Sans / Arimo), ~700 KB. |
-| 9 | **No automated fidelity test.** Renders have only ever been checked by eye. | Open and **blocked**: the desktop CLI fails under a Windows application control policy (`0x800711C7`), so baselines cannot be regenerated on this machine. | Needs the policy relaxed, or baselines generated elsewhere. |
+| 9 | **No automated fidelity test.** Renders have only ever been checked by eye. | Open. There are no baseline images, and the desktop tool that could write them has been removed. | Needs a render test that writes its own baselines, run where freshly built assemblies may load. |
 | 10 | **Two apps to keep working during the migration.** Both read the same `Releases/V<n>/` folders. | Accepted, and deliberate. | Keep the on-disk format byte-identical; that is what makes it safe. |
 | 11 | **CI cost** — 1.5 GB workload plus a native link. | Open. | Stage 9: cache `~/.dotnet` and `~/.nuget/packages`; measure cold and warm. |
 | 12 | **LGPL-2.1 obligation** from shipping DotSpatial IL. | A decision, not a bug. | Record in `THIRD-PARTY-NOTICES.md`. |
@@ -1191,9 +1175,9 @@ at them.
 
 - **Parser:** ported `OcadImportTests` against `TestFiles/ocadimport/` confirms OCAD
   6–12 and 2018 parse. Still outstanding — see Risk 9.
-- **Fidelity:** Stage 1 golden PNGs against the same maps rendered in the browser.
-  This is what catches WebAssembly-specific font and rasterisation drift, and it is
-  currently blocked by the application control policy on the desktop CLI.
+- **Fidelity:** desktop-rendered PNGs against the same maps rendered in the browser.
+  This is what would catch WebAssembly-specific font and rasterisation drift. Nothing
+  produces those PNGs today — see Risk 9.
 - **Tile seams:** adjacent tiles must line up exactly. A half-pixel error in the
   world rect shows as hairlines along every tile edge, and is easiest to spot on
   large area fills and long contours.

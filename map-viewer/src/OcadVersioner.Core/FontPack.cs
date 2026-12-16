@@ -66,42 +66,6 @@ namespace OcadVersioner.Core
         ];
 
         /// <summary>
-        /// Registers every bundled face from <paramref name="fontDirectory"/>, plus
-        /// the alias families, and sets the fallback family.
-        /// </summary>
-        /// <returns>The number of faces registered.</returns>
-        public static int InstallFromDirectory(string fontDirectory)
-        {
-            ArgumentException.ThrowIfNullOrEmpty(fontDirectory);
-
-            if (!Directory.Exists(fontDirectory))
-                throw new DirectoryNotFoundException($"Font directory not found: {fontDirectory}");
-
-            int count = 0;
-
-            foreach ((string family, TextEffects effects, string fileName) in Faces) {
-                string path = Path.Combine(fontDirectory, fileName);
-                if (!File.Exists(path))
-                    throw new FileNotFoundException($"Bundled font missing: {fileName}", path);
-
-                SkiaFontLoader.Instance.AddFontFile(family, effects, path);
-                count++;
-
-                // Map the common OCAD family names onto the same files, so that at
-                // least the requested weight and slant survive the substitution.
-                if (family == "Roboto") {
-                    foreach (string alias in AliasFamilies) {
-                        SkiaFontLoader.Instance.AddFontFile(alias, effects, path);
-                        count++;
-                    }
-                }
-            }
-
-            SkiaFontManager.SetDefaultFontFamilyName(FallbackFamily);
-            return count;
-        }
-
-        /// <summary>
         /// Downloads the bundled faces over <paramref name="http"/> and registers
         /// them. For WebAssembly, where there is no real filesystem to read from.
         /// </summary>
@@ -142,7 +106,7 @@ namespace OcadVersioner.Core
 
         /// <summary>
         /// Registers faces that have already been written to <paramref name="stagedFiles"/>,
-        /// keyed by file name.
+        /// keyed by file name, plus the alias families, and sets the fallback family.
         /// </summary>
         private static int InstallFromStagedFiles(IReadOnlyDictionary<string, string> stagedFiles)
         {
@@ -154,6 +118,8 @@ namespace OcadVersioner.Core
                 SkiaFontLoader.Instance.AddFontFile(family, effects, path);
                 count++;
 
+                // Map the common OCAD family names onto the same files, so that at
+                // least the requested weight and slant survive the substitution.
                 if (family == "Roboto") {
                     foreach (string alias in AliasFamilies) {
                         SkiaFontLoader.Instance.AddFontFile(alias, effects, path);
