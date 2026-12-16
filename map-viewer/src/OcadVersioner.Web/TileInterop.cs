@@ -175,6 +175,18 @@ public static partial class TileInterop
             StoreFor(store).SymbolChanges(olderKey, newerKey)?.ToArray(),
             TileInteropJson.Default.SymbolChangeArray);
 
+    /// <summary>
+    /// Objects added and removed between two versions, as JSON <c>{added, removed}</c>;
+    /// <c>null</c> when either is not held or cannot be read object by object
+    /// (<see cref="MapStore.ChangeTotals"/>). A null older key means nothing comes
+    /// before the newer version.
+    /// </summary>
+    [JSExport]
+    internal static string ChangeTotals(int store, string olderKey, string newerKey)
+        => JsonSerializer.Serialize(
+            StoreFor(store).ChangeTotals(olderKey, newerKey),
+            TileInteropJson.Default.ChangeTotals);
+
     /// <summary>Whether <see cref="SymbolChanges"/> would answer at once (<see cref="MapStore.HasSymbolChanges"/>).</summary>
     [JSExport]
     internal static bool HasSymbolChanges(int store, string olderKey, string newerKey)
@@ -261,6 +273,7 @@ internal sealed record BackgroundSourceInfo(string Id, string Name, string Attri
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(MapSummary))]
 [JsonSerializable(typeof(SymbolChange[]))]
+[JsonSerializable(typeof(ChangeTotals))]
 [JsonSerializable(typeof(ChangeMaskInfo))]
 [JsonSerializable(typeof(BackgroundSourceInfo[]))]
 [JsonSerializable(typeof(BackgroundTile[]))]

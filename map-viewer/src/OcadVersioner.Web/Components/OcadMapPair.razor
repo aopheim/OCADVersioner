@@ -226,6 +226,19 @@
     }
 
     /// <summary>
+    /// Objects added and removed between two parsed versions - the symbol
+    /// filter's numbers added up - for the version list; <c>null</c> when either
+    /// cannot be read object by object.
+    /// </summary>
+    /// <param name="olderVersion">Null when nothing comes before the newer version: then every object is added.</param>
+    public async Task<ChangeTotals> ChangeTotalsAsync(string olderVersion, string newerVersion)
+    {
+        await (ready ??= InitialiseAsync());
+
+        return await workspace.InvokeAsync<ChangeTotals>("changeTotals", olderVersion, newerVersion);
+    }
+
+    /// <summary>
     /// Shows or hides the newer map, so the change overlay painted on it can be
     /// seen on its own. The other pane's map is always shown.
     /// </summary>

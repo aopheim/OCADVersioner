@@ -23,3 +23,10 @@
     overflow: hidden;
     overflow-wrap: anywhere;
 }
+
+/* Green and red are hard to read on the highlighted row's blue, so
+   there the counts keep the row's white. */
+.list-group-item.active .text-success,
+.list-group-item.active .text-danger {
+    color: inherit !important;
+}
