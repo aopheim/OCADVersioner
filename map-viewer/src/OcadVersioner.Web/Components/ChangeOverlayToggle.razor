@@ -19,7 +19,7 @@
         title="@L.Format("#_showChangesSince", ("name", OlderLabel ?? Older), ("key", OverlayKey.ToUpperInvariant()))">
     <i class="bi bi-file-diff"></i>
     @if (Large) {
-        <span class="ms-1">@L["#_changes"]</span>
+        <span class="ms-1 d-none d-md-inline">@L["#_changes"]</span>
     }
 </button>
 

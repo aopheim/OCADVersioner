@@ -1,4 +1,5 @@
 @page "/viewer"
+@using OcadVersioner.Core
 @using OcadVersioner.Versioning
 @using OcadVersioner.Web.Components
 @using OcadVersioner.Web.Services
@@ -24,7 +25,7 @@
 
 <BusyBar Busy="Busy" />
 
-<div class="d-flex align-items-center gap-1 gap-sm-2 py-1 flex-nowrap">
+<div class="d-flex align-items-center gap-1 gap-sm-2 py-1 flex-nowrap viewerToolbar">
     <div class="btn-group" role="group" aria-label="@L["#_howManyMaps"]">
         <button class="btn @(single ? "btn-primary" : "btn-outline-secondary")"
                 @onclick="() => SetSingle(true)" disabled="@Busy" title="@L["#_oneMap"]">
@@ -43,6 +44,9 @@
                          OlderLabel="@(files[Older] ?? PaneLabel(Older))"
                          Available="Comparing"
                          Busy="Busy" Run="Run" RunWhenIdle="RunWhenIdle" ReportStep="@(step => Report(step, null))" Large="true" />
+
+    <FilePropertiesButton Large="true" Disabled="@(FilesShown.Count == 0)"
+                          Changed="@(readingFile ? 0 : fileProperties?.Count(p => p.Changed) ?? 0)" />
 
     @* In the toolbar rather than a line of its own, so a message coming and
        going does not resize the maps under the user's finger. *@
@@ -90,6 +94,13 @@
     </OcadMapPair>
 </div>
 
+@{ IReadOnlyList<MapSide> shown = FilesShown; }
+<FilePropertiesDialog Properties="fileProperties" Loading="readingFile"
+                      OlderHeading="@(shown.Count == 2 ? FileHeading(Older) : null)"
+                      NewerHeading="@FileHeading(shown.LastOrDefault(Newer))"
+                      NothingChanged="@L.Format("#_noFilePropertiesChanged", ("older", files[Older]), ("newer", files[Newer]))"
+                      Failure="@(Failed ? Status : null)" />
+
 </div>
 
 @code {
@@ -113,6 +124,31 @@
     private readonly Dictionary<MapSide, string> files = Sides.ToDictionary(s => s, _ => (string)null);
 
     private readonly Dictionary<MapSide, ElementReference> inputs = [];
+
+    /// <summary>The panes on screen that have a map, older first.</summary>
+    private IReadOnlyList<MapSide> FilesShown
+        => [.. Sides.Where(s => files[s] is not null && (ShownAlone is null || ShownAlone == s))];
+
+    /// <summary>The file properties of the maps on screen; null when there are none or they cannot be read.</summary>
+    private IReadOnlyList<FileProperty> fileProperties;
+
+    /// <summary>A chosen file is being read, and the properties are still from before it.</summary>
+    private bool readingFile;
+
+    /// <summary>
+    /// Names the file a column of the properties table is about, and changes it.
+    /// </summary>
+    /// <remarks>
+    /// Opens the pane's own file input. A button with a plain onclick rather than
+    /// a label, as on the pane, because the dialog keeps the keyboard inside it
+    /// and a label cannot be reached there - and rather than a round trip through
+    /// Blazor, because some mobile browsers only open a picker from within the tap.
+    /// </remarks>
+    private RenderFragment FileHeading(MapSide side) =>
+        @<button type="button" class="btn btn-light btn-sm border mw-100 text-start text-break"
+                 title="@L["#_chooseAnotherMap"]" onclick="@($"document.getElementById('{InputId(side)}').click()")">
+            <i class="bi bi-folder2-open"></i> @PaneLabel(side): @files[side]
+        </button>;
 
     private IJSObjectReference dropModule;
     private readonly List<IJSObjectReference> drops = [];
@@ -192,8 +228,15 @@
                 throw new LocalisedException(() =>
                     L.Format("#_notAnOcadMap", ("name", name), ("extension", FolderLayout.MapExtension)));
 
-            await mapPair.ShowFileAsync(side, KeyFor(side), inputs[side]);
-            files[side] = name;
+            readingFile = true;
+            try {
+                await mapPair.ShowFileAsync(side, KeyFor(side), inputs[side]);
+                files[side] = name;
+                await ReadFilePropertiesAsync();
+            }
+            finally {
+                readingFile = false;
+            }
 
             // Rebuilt for the new pair if it is on; free if it is off. Read from
             // fields, not from the toggle's parameters, which predate this load.
@@ -208,12 +251,22 @@
             return;
 
         single = value;
+        await ReadFilePropertiesAsync();
 
         // A file chosen while in single-map mode made the overlay's mask stale,
         // and the workspace took it off the screen. Back to two maps, the switch
         // may still say it is on, so bring the picture back in line with it.
         if (Comparing)
             await Run(() => L["#_findingChanges"], () => overlay.ApplyAsync(KeyFor(Older), KeyFor(Newer)));
+    }
+
+    /// <summary>Compares the two maps on screen, or reads the only one by comparing it with itself.</summary>
+    private async Task ReadFilePropertiesAsync()
+    {
+        IReadOnlyList<MapSide> shown = FilesShown;
+        fileProperties = shown.Count == 0
+            ? null
+            : await mapPair.FilePropertiesAsync(KeyFor(shown[0]), KeyFor(shown[^1]));
     }
 
     /// <summary>

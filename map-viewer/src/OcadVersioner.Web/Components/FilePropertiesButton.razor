@@ -1,0 +1,21 @@
+@inherits LocalisedComponent
+
+@* Opens the FilePropertiesDialog on the same page, and says how much there is to see in it. *@
+<button type="button" class="btn position-relative btn-outline-secondary text-nowrap @(Large ? "" : "btn-sm")" disabled="@Disabled"
+        title="@L["#_fileProperties"]" data-bs-toggle="modal" data-bs-target="#@FilePropertiesDialog.ElementId">
+    <i class="bi bi-card-list"></i>
+    <span class="ms-1 @(Large ? "d-none d-md-inline" : "")">@L["#_fileProperties"]</span>
+    @if (Changed > 0) {
+        <span class="badge text-bg-warning ms-1 filePropertiesCount">@Changed</span>
+    }
+</button>
+
+@code {
+    /// <summary>How many properties differ; no number is shown for 0.</summary>
+    [Parameter] public int Changed { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>A full-size button for touch screens, down to its icon on a phone.</summary>
+    [Parameter] public bool Large { get; set; }
+}

@@ -57,16 +57,29 @@
     text-overflow: ellipsis;
 }
 
+/* The viewer's toolbar on a phone: icons only, set closer, so that all of it
+   stays on one row with the changed share beside it. */
+@media (max-width: 767.98px) {
+    .viewerToolbar > .btn,
+    .viewerToolbar > .btn-group > .btn,
+    .viewerToolbar > .dropdown > .btn {
+        --bs-btn-padding-x: 0.5rem;
+    }
+
+    .viewerToolbar .filePropertiesCount {
+        position: absolute;
+        top: -0.25rem;
+        right: -0.25rem;
+    }
+}
+
 /* The file properties modal (FilePropertiesDialog): wide enough for a version
-   dropdown over each value column. */
+   dropdown over each value column. The columns are Bootstrap's grid. */
 .file-properties {
     --bs-modal-width: 1000px;
 }
 
-.file-properties table {
-    /* Scrolls sideways on a phone rather than squeezing the dropdowns. */
-    min-width: 45rem;
-    table-layout: fixed;
+.file-properties [role="table"] {
     font-variant-numeric: tabular-nums;
 }
 

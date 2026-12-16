@@ -66,13 +66,8 @@
                              Busy="Busy" Run="Run" RunWhenIdle="RunWhenIdle" ReportStep="@(step => Report(step, null))" />
 
         <div class="vr mx-1"></div>
-        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" disabled="@(fileProperties is null && Busy)"
-                data-bs-toggle="modal" data-bs-target="#@FilePropertiesDialog.ElementId">
-            <i class="bi bi-card-list"></i> @L["#_fileProperties"]
-            @if (!FilePropertiesLoading && FilePropertiesShown?.Count(p => p.Changed) is > 0 and int changed) {
-                <span class="badge text-bg-warning ms-1">@changed</span>
-            }
-        </button>
+        <FilePropertiesButton Disabled="@(fileProperties is null && Busy)"
+                              Changed="@(FilePropertiesLoading ? 0 : FilePropertiesShown?.Count(p => p.Changed) ?? 0)" />
 
         @* Progress goes in this row, not on a line of its own: a line that comes
            and goes pushes the maps down and back up each time, under the mouse. *@
@@ -139,8 +134,8 @@
 @* Always on the page, as the settings are, so Bootstrap finds it when the button is clicked. *@
 @if (Project.IsOpen) {
     <FilePropertiesDialog Properties="FilePropertiesShown" Loading="FilePropertiesLoading"
-                          OlderPicker="OlderPicker" NewerPicker="NewerPicker"
-                          NothingChanged="@NothingChanged()" />
+                          OlderHeading="OlderPicker" NewerHeading="NewerPicker"
+                          NothingChanged="@NothingChanged()" Failure="@(Failed ? Status : null)" />
 }
 
 <SettingsDialog Georeference="@georeference" />

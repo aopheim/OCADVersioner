@@ -170,6 +170,7 @@
     "#_filePropertiesChangedCount": "{{changed}} of {{total}} properties changed",
     "#_filePropertiesShowAll": "Show all properties",
     "#_filePropertiesUnreadable": "The properties of one of these files cannot be read.",
+    "#_fileUnreadable": "The properties of this file cannot be read.",
     "#_noFilePropertiesChanged": "No file properties changed between {{older}} and {{newer}}.",
     "#_nothingBeforeToCompare": "{{name}} is the first version, so there is nothing before it to compare with.",
     "#_bothSidesTheSame": "Both sides show {{name}}, so nothing differs.",

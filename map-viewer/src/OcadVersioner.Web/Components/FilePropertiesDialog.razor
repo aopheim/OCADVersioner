@@ -4,12 +4,17 @@
 @inject IJSRuntime JS
 
 @*
-    What changed in the OCAD file itself between the two versions on screen -
-    scale, symbol set, object counts - as a table over the maps.
+    What changed in the OCAD file itself between the two maps on screen -
+    scale, symbol set, object counts - as a table over the maps. With only one
+    map on screen, that map's properties.
 
     Draws only: the comparison and which rows to show are FileProperties' in Core.
-    The two value columns are headed by the page's own version dropdowns, so
-    another pair can be picked without closing the table.
+    The value columns are headed by the page's own way of choosing a map, so
+    another can be picked without closing the table.
+
+    Laid out with Bootstrap's grid rather than a table element, so that on a
+    phone the group names become lines of their own and the two values fit side
+    by side. The roles keep it a table to a screen reader.
 *@
 
 @* Do not make the class or style attributes dynamic: Bootstrap changes them
@@ -19,50 +24,62 @@
         <div class="modal-content">
             <div class="modal-header flex-wrap gap-3 py-2">
                 <h5 class="modal-title" id="filePropertiesLabel">@L["#_fileProperties"]</h5>
-                <div class="form-check form-switch mb-0">
-                    <input class="form-check-input" type="checkbox" role="switch" id="file-properties-changed-only"
-                           @bind="changedOnly" />
-                    <label class="form-check-label" for="file-properties-changed-only">@L["#_filePropertiesOnlyChanged"]</label>
-                </div>
-                @if (Properties is not null) {
-                    <span class="small text-secondary @Dimmed">
-                        @L.Format("#_filePropertiesChangedCount",
-                                  ("changed", Properties.Count(p => p.Changed)), ("total", Properties.Count))
-                    </span>
+                @if (Comparing) {
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="file-properties-changed-only"
+                               @bind="changedOnly" />
+                        <label class="form-check-label" for="file-properties-changed-only">@L["#_filePropertiesOnlyChanged"]</label>
+                    </div>
+                    @if (Properties is not null) {
+                        <span class="small text-secondary @Dimmed">
+                            @L.Format("#_filePropertiesChangedCount",
+                                      ("changed", Properties.Count(p => p.Changed)), ("total", Properties.Count))
+                        </span>
+                    }
                 }
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["#_close"]"></button>
             </div>
 
             <div class="modal-body">
-                <table class="table table-sm align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col" style="width: 20%">@L["#_filePropertyGroup"]</th>
-                            <th scope="col" style="width: 20%">@L["#_fileProperty"]</th>
-                            <th scope="col" style="width: 30%">@OlderPicker</th>
-                            <th scope="col" style="width: 30%">@NewerPicker</th>
-                        </tr>
-                    </thead>
-                    <tbody class="@Dimmed">
+                @* The failure is also on the page, but behind this. Only its first line:
+                   one from JavaScript brings its stack along. *@
+                @if (Failure is not null) {
+                    <div class="text-danger text-break mb-2">@Failure.Split('\n')[0]</div>
+                }
+
+                <div role="table" aria-labelledby="filePropertiesLabel">
+                    <div role="row" class="row gx-2 mx-0 py-1 align-items-center border-bottom bg-light fw-semibold">
+                        <div role="columnheader" class="col-md-2 d-none d-md-block">@L["#_filePropertyGroup"]</div>
+                        <div role="columnheader" class="col-4 col-md-2">@L["#_fileProperty"]</div>
+                        @if (Comparing) {
+                            <div role="columnheader" class="@ValueColumn">@OlderHeading</div>
+                        }
+                        <div role="columnheader" class="@ValueColumn">@NewerHeading</div>
+                    </div>
+                    <div role="rowgroup" class="@Dimmed">
                         @foreach (FilePropertyRow row in Rows) {
                             FileProperty property = row.Property;
-                            <tr>
-                                <td class="text-secondary">@(row.StartsGroup ? L[$"#_filePropertyGroup{property.Group}"] : "")</td>
-                                <th scope="row" class="fw-medium">@L[$"#_fileProperty{property.Id}"]</th>
-                                <td class="text-secondary">@(property.Older ?? L["#_filePropertyNotSet"])</td>
-                                <td>
-                                    <span class="@(property.Changed ? "file-property-changed fw-semibold px-1 rounded" : "text-secondary")">@(property.Newer ?? L["#_filePropertyNotSet"])</span>
+                            <div role="row" class="row gx-2 mx-0 py-1 border-bottom">
+                                <div role="cell" class="col-12 col-md-2 text-secondary @(row.StartsGroup ? "" : "d-none d-md-block")">
+                                    <span class="@(row.StartsGroup ? "" : "visually-hidden")">@L[$"#_filePropertyGroup{property.Group}"]</span>
+                                </div>
+                                <div role="rowheader" class="col-4 col-md-2 fw-medium text-break">@L[$"#_fileProperty{property.Id}"]</div>
+                                @if (Comparing) {
+                                    <div role="cell" class="@ValueColumn text-secondary text-break">@(property.Older ?? L["#_filePropertyNotSet"])</div>
+                                }
+                                <div role="cell" class="@ValueColumn text-break">
+                                    <span class="@ValueStyle(property)">@(property.Newer ?? L["#_filePropertyNotSet"])</span>
                                     @if (property.Notes.Count > 0) {
                                         <span class="ms-2 text-secondary">@string.Join(", ", property.Notes.Select(Text))</span>
                                     }
-                                </td>
-                            </tr>
+                                </div>
+                            </div>
                         }
-                    </tbody>
-                </table>
+                    </div>
+                </div>
 
-                @if (Properties is null && !Loading) {
-                    <div class="text-center text-secondary p-4">@L["#_filePropertiesUnreadable"]</div>
+                @if (Properties is null && !Loading && Failure is null) {
+                    <div class="text-center text-secondary p-4">@L[Comparing ? "#_filePropertiesUnreadable" : "#_fileUnreadable"]</div>
                 }
                 else if (Properties is not null && Rows.Count == 0) {
                     <div class="text-center text-secondary p-4 @Dimmed">
@@ -81,15 +98,20 @@
     /// <summary>The modal's element id, for the button that opens it.</summary>
     public const string ElementId = "filePropertiesModal";
 
-    /// <summary>Every property of the two versions, or null if they cannot be read.</summary>
+    /// <summary>Every property of the two maps - of the one map against itself, when there is one - or null if they cannot be read.</summary>
     [Parameter] public IReadOnlyList<FileProperty> Properties { get; set; }
 
     /// <summary>The properties are still the last pair's, until the picked one is read.</summary>
     [Parameter] public bool Loading { get; set; }
 
-    [Parameter, EditorRequired] public RenderFragment OlderPicker { get; set; }
+    /// <summary>Which map the older values are from, or null when there is only one map.</summary>
+    [Parameter] public RenderFragment OlderHeading { get; set; }
 
-    [Parameter, EditorRequired] public RenderFragment NewerPicker { get; set; }
+    /// <summary>Which map the newer values are from, or the only values.</summary>
+    [Parameter, EditorRequired] public RenderFragment NewerHeading { get; set; }
+
+    /// <summary>Why the last map picked could not be shown, or null.</summary>
+    [Parameter] public string Failure { get; set; }
 
     /// <summary>What to say when no property differs, which depends on what is compared.</summary>
     [Parameter] public string NothingChanged { get; set; }
@@ -97,7 +119,12 @@
     /// <summary>On by default: the question is usually "what changed?", not "what is there?".</summary>
     private bool changedOnly = true;
 
-    private IReadOnlyList<FilePropertyRow> Rows => Properties is null ? [] : FileProperties.Rows(Properties, changedOnly);
+    private IReadOnlyList<FilePropertyRow> Rows
+        => Properties is null ? [] : FileProperties.Rows(Properties, changedOnly && Comparing);
+
+    private bool Comparing => OlderHeading is not null;
+
+    private string ValueColumn => Comparing ? "col-4" : "col-8";
 
     private string Dimmed => Loading ? "opacity-50" : "";
 
@@ -105,6 +132,11 @@
     private IJSObjectReference modal;
 
     private IJSObjectReference ui;
+
+    private string ValueStyle(FileProperty property)
+        => property.Changed ? "file-property-changed fw-semibold px-1 rounded"
+         : Comparing ? "text-secondary"
+         : "";
 
     private string Text(FilePropertyNote note)
         => L.Format($"#_filePropertyNote{note.Kind}", ("count", note.Count));

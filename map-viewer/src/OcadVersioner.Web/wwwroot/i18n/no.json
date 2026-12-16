@@ -170,6 +170,7 @@
     "#_filePropertiesChangedCount": "{{changed}} av {{total}} egenskaper endret",
     "#_filePropertiesShowAll": "Vis alle egenskaper",
     "#_filePropertiesUnreadable": "Egenskapene til en av disse filene kan ikke leses.",
+    "#_fileUnreadable": "Egenskapene til denne filen kan ikke leses.",
     "#_noFilePropertiesChanged": "Ingen filegenskaper er endret mellom {{older}} og {{newer}}.",
     "#_nothingBeforeToCompare": "{{name}} er den første versjonen, så det er ingenting før den å sammenligne med.",
     "#_bothSidesTheSame": "Begge sider viser {{name}}, så ingenting er forskjellig.",
